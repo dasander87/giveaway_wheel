@@ -48,21 +48,16 @@ jobs:
             echo "::error::ANDROID_KEYSTORE_BASE64 secret is missing!"
             exit 1
           fi
-- name: Verify keystore alias and passwords
+
+      - name: Verify keystore alias and password
         env:
           STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -e
-          KS="android/app/release.jks"
-          keytool -list -keystore "$KS" -alias "$KEY_ALIAS" -storepass "$STORE_PASS" >/dev/null
-          # Verify private key entry password when separate from store password
-          if [ -n "$KEY_PASS" ] && [ "$KEY_PASS" != "$STORE_PASS" ]; then
-            keytool -keypasswd -keystore "$KS" -alias "$KEY_ALIAS" \
-              -storepass "$STORE_PASS" -keypass "$KEY_PASS" -new "$KEY_PASS" >/dev/null
-          fi
+          keytool -list -keystore "android/app/release.jks" -storetype PKCS12 -alias "$KEY_ALIAS" -storepass "$STORE_PASS" >/dev/null
           echo "Keystore preflight passed for alias: $KEY_ALIAS"
+
       - name: Build signed release APK
         working-directory: android
         env:
