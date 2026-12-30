@@ -1,0 +1,4218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Giveaway Wheel Spinner</title>
+  <style>
+    /* =========================================================================
+       1. CSS RESET & DESIGN TOKENS
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-base: #060913;
+      --surface: rgba(15, 23, 42, 0.76);
+      --surface-solid: #0f172a;
+      --surface-elevated: rgba(30, 41, 59, 0.65);
+      --border: rgba(255, 255, 255, 0.12);
+      --border-strong: rgba(255, 255, 255, 0.24);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --accent-dark: #090d16;
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.18);
+      --success: #10b981;
+      --indigo: #6366f1;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 26px;
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.38);
+    }
+
+    /* =========================================================================
+       2. BACKGROUND & OVERLAY LAYERS
+       ========================================================================= */
+    #bgLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      transition: background-image 0.35s ease;
+    }
+
+    #bgOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-color: rgba(2, 6, 23, 0.35);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      transition: background-color 0.15s ease, backdrop-filter 0.15s ease;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    #vignetteFlash {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle, transparent 42%, rgba(225, 29, 72, 0.45) 100%);
+      transition: opacity 0.35s ease;
+    }
+
+    /* =========================================================================
+       3. APP LAYOUT & HEADER
+       ========================================================================= */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 14px 16px 28px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 768px) {
+      .app-shell {
+        padding: 20px 28px 32px;
+      }
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #fbbf24, #f97316, #ec4899);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 20px rgba(249, 115, 22, 0.32);
+    }
+
+    .brand-title {
+      font-size: clamp(1.15rem, 2.5vw, 1.55rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .count-highlight {
+      color: var(--accent-hover);
+      font-weight: 800;
+    }
+
+    .lms-pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(244, 63, 94, 0.22);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .glass-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .glass-btn:hover {
+      background: rgba(30, 41, 59, 0.88);
+      border-color: var(--border-strong);
+    }
+
+    .glass-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* =========================================================================
+       4. MAIN TWO-COLUMN / RESPONSIVE GRID
+       ========================================================================= */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+      align-items: start;
+      flex: 1;
+    }
+
+    @media (min-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 32px;
+      }
+    }
+
+    /* =========================================================================
+       5. WHEEL STAGE & CENTER HUB OVERLAY BUTTON
+       ========================================================================= */
+    .wheel-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .champion-banner {
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 14px;
+      padding: 12px 18px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(234, 179, 8, 0.22));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      backdrop-filter: blur(12px);
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.2);
+    }
+
+    .champion-banner-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #fde68a;
+      margin-bottom: 2px;
+    }
+
+    .champion-banner-name {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #ffffff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .wheel-container {
+      position: relative;
+      width: 100%;
+      max-width: min(88vw, 430px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    @media (min-width: 640px) {
+      .wheel-container {
+        max-width: 480px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .wheel-container {
+        max-width: 540px;
+      }
+    }
+
+    .wheel-glow {
+      position: absolute;
+      inset: 6%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.24) 0%, rgba(236, 72, 153, 0.15) 55%, transparent 75%);
+      filter: blur(18px);
+      pointer-events: none;
+    }
+
+    #wheelCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+      touch-action: manipulation;
+      filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.65));
+    }
+
+    /* Center Spin Hub Button (HTML overlay avoids CORS tainted canvas & supports crisp images) */
+    #hubSpinBtn {
+      position: absolute;
+      width: 22%;
+      height: 22%;
+      min-width: 68px;
+      min-height: 68px;
+      max-width: 116px;
+      max-height: 116px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #334155, #090d16 80%);
+      border: 4px solid #fbbf24;
+      box-shadow: 0 0 0 3px rgba(9, 13, 22, 0.85), 0 8px 25px rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      overflow: hidden;
+      z-index: 12;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    #hubSpinBtn:hover:not(:disabled) {
+      transform: scale(1.06);
+      box-shadow: 0 0 0 3px rgba(9, 13, 22, 0.85), 0 0 28px rgba(251, 191, 36, 0.6);
+    }
+
+    #hubSpinBtn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    #hubSpinBtn:disabled {
+      cursor: not-allowed;
+    }
+
+    #hubCustomImg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      user-select: none;
+      transform-origin: center center;
+    }
+
+    #hubImgOverlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.42);
+      pointer-events: none;
+    }
+
+    #hubText {
+      position: relative;
+      z-index: 2;
+      font-weight: 900;
+      font-size: clamp(0.75rem, 2vw, 1rem);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffffff;
+      padding: 0 6px;
+      line-height: 1.15;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+      word-break: break-word;
+    }
+
+    /* Spin Controls Below Wheel */
+    .wheel-controls {
+      width: 100%;
+      max-width: 440px;
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @keyframes pulseBtn {
+      0%, 100% { box-shadow: 0 10px 28px rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 12px 38px rgba(236, 72, 153, 0.55); }
+    }
+
+    .primary-spin-btn {
+      width: 100%;
+      padding: 15px 24px;
+      border: none;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, #f59e0b 0%, #f97316 50%, #ec4899 100%);
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+      animation: pulseBtn 2.6s infinite ease-in-out;
+    }
+
+    .primary-spin-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .primary-spin-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .primary-spin-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      animation: none;
+    }
+
+    /* Last Man Standing Toggle Bar */
+    .lms-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+    }
+
+    .lms-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lms-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .lms-desc {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* Accessible Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #334155;
+      border-radius: 999px;
+      transition: 0.25s;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 2px;
+      bottom: 2px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      transition: 0.25s;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--danger);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(22px);
+    }
+
+    /* =========================================================================
+       6. RIGHT PANEL: TABS & CONTROLS
+       ========================================================================= */
+    .control-panel {
+      width: 100%;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 18px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    @media (min-width: 640px) {
+      .control-panel {
+        padding: 22px;
+      }
+    }
+
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 5px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      padding: 10px 8px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: #ffffff;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+    }
+
+    .tab-badge {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.14);
+      color: inherit;
+    }
+
+    .tab-btn.active .tab-badge {
+      background: rgba(9, 13, 22, 0.22);
+    }
+
+    .tab-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Form Controls */
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      background: rgba(9, 13, 22, 0.85);
+      border: 1px solid var(--border);
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .text-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .select-input {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      background: rgba(9, 13, 22, 0.88);
+      border: 1px solid var(--border);
+      color: #ffffff;
+      font-size: 0.86rem;
+      font-weight: 600;
+      font-family: inherit;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .select-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-accent {
+      padding: 10px 16px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: var(--accent-dark);
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-accent:active {
+      transform: scale(0.96);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .chip-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .chip-btn:active {
+      transform: scale(0.96);
+    }
+
+    .chip-btn.danger {
+      background: var(--danger-soft);
+      border-color: rgba(244, 63, 94, 0.32);
+      color: #fda4af;
+    }
+
+    .chip-btn.danger:hover {
+      background: rgba(244, 63, 94, 0.3);
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .field-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .names-textarea {
+      width: 100%;
+      min-height: 190px;
+      max-height: 320px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 13, 22, 0.85);
+      border: 1px solid var(--border);
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-family: inherit;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+    }
+
+    .names-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .restore-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(99, 102, 241, 0.18);
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      font-size: 0.78rem;
+      color: #e0e7ff;
+    }
+
+    .btn-indigo {
+      padding: 7px 12px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--indigo);
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-indigo:hover {
+      filter: brightness(1.1);
+    }
+
+    .preset-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    /* Customize Tab Sections */
+    .section-divider {
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .two-col-inputs {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 480px) {
+      .two-col-inputs {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 480px) {
+      .palette-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .palette-card {
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(9, 13, 22, 0.8);
+      border: 1px solid var(--border);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .palette-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .palette-card.active {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--accent);
+    }
+
+    .swatches {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .swatch-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    .palette-name {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .bg-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .bg-preset-btn {
+      height: 52px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 5px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .bg-preset-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-strong);
+    }
+
+    .bg-preset-btn.active {
+      border: 2px solid var(--accent);
+    }
+
+    .bg-preset-tag {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .file-upload-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border);
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s ease;
+    }
+
+    .file-upload-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Range Sliders */
+    .range-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .range-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .range-val {
+      color: var(--accent-hover);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #ffffff;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .sub-card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 13, 22, 0.6);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .link-danger {
+      background: none;
+      border: none;
+      color: #fda4af;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .link-danger:hover {
+      color: #ffffff;
+    }
+
+    /* History Tab */
+    .history-list {
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .history-empty {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      background: rgba(9, 13, 22, 0.45);
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border);
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid var(--border);
+    }
+
+    .history-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .round-badge {
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--accent-hover);
+      font-size: 0.72rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .history-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-meta {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .status-eliminated {
+      color: #fda4af;
+      font-weight: 600;
+    }
+
+    .status-kept {
+      color: #6ee7b7;
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       7. MODALS & TOAST NOTIFICATIONS
+       ========================================================================= */
+    @keyframes modalPop {
+      0% { opacity: 0; transform: scale(0.88) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      border-radius: var(--radius-xl);
+      background: linear-gradient(180deg, #1e293b 0%, #090d16 100%);
+      border: 2px solid rgba(251, 191, 36, 0.65);
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 25px 65px rgba(0, 0, 0, 0.85);
+      animation: modalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .modal-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 14px;
+    }
+
+    .winner-box {
+      padding: 18px 14px;
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 14px;
+    }
+
+    .winner-name-text {
+      font-size: clamp(1.5rem, 5vw, 2.3rem);
+      font-weight: 900;
+      color: #ffffff;
+      word-break: break-word;
+      line-height: 1.2;
+    }
+
+    .modal-subtitle {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin-bottom: 22px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (min-width: 460px) {
+      .modal-actions {
+        flex-direction: row;
+      }
+    }
+
+    .modal-btn {
+      flex: 1;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .modal-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .modal-btn:active {
+      transform: scale(0.97);
+    }
+
+    .modal-btn.primary {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #090d16;
+    }
+
+    .modal-btn.secondary {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    .modal-btn.danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    /* Help Modal Specific Styles */
+    .help-modal-card {
+      max-width: 560px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      padding: 22px 20px;
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+
+    @media (min-width: 640px) {
+      .help-modal-card {
+        padding: 26px 26px;
+      }
+    }
+
+    .help-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .help-modal-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .help-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .help-close-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .help-modal-body {
+      overflow-y: auto;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .help-section-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-hover);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tutorial-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tutorial-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-dark);
+      font-size: 0.75rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .tutorial-step strong {
+      color: #ffffff;
+    }
+
+    .version-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .version-card {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 13, 22, 0.68);
+      border: 1px solid var(--border);
+    }
+
+    .version-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .version-tag {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .version-badge {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .version-notes {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .help-ownership-footer {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .ownership-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(236, 72, 153, 0.18));
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .app-footer {
+      margin-top: 22px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .app-footer strong {
+      color: #fde68a;
+      font-weight: 700;
+    }
+
+    #toastContainer {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 92%;
+      max-width: 380px;
+      pointer-events: none;
+    }
+
+    .toast-msg {
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      text-align: center;
+      animation: modalPop 0.2s ease forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Custom Background Layer -->
+  <div id="bgLayer"></div>
+  <!-- Backdrop Dim & Blur Layer -->
+  <div id="bgOverlay"></div>
+  <!-- Elimination Vignette Flash -->
+  <div id="vignetteFlash"></div>
+  <!-- Effects & Confetti Overlay Canvas -->
+  <canvas id="confettiCanvas"></canvas>
+  <!-- Toast Container -->
+  <div id="toastContainer"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="12" r="2.5"></circle>
+            <line x1="12" y1="2" x2="12" y2="9.5"></line>
+            <line x1="12" y1="14.5" x2="12" y2="22"></line>
+            <line x1="2" y1="12" x2="9.5" y2="12"></line>
+            <line x1="14.5" y1="12" x2="22" y2="12"></line>
+          </svg>
+        </div>
+        <div style="min-width: 0;">
+          <h1 id="appHeaderTitle" class="brand-title">Giveaway Spinner</h1>
+          <div class="brand-meta">
+            <span><span id="headerCountBadge" class="count-highlight">0</span> active entries</span>
+            <span id="headerModeBadge" class="lms-pill-badge hidden">⚔️ Last Man Standing</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="soundToggleBtn" type="button" class="glass-btn" title="Toggle Sound">
+          <span id="soundStatusIcon">🔊</span>
+          <span id="soundStatusLabel">Sound On</span>
+        </button>
+        <button id="exportHubBtn" type="button" class="glass-btn" title="Download Offline HTML, Install App, or Export Android APK Builder">
+          <span>📥</span>
+          <span>Download / App</span>
+        </button>
+        <button id="helpBtn" type="button" class="glass-btn" title="Help, Tutorial & Version History">
+          <span>❓</span>
+          <span>Help</span>
+        </button>
+        <button id="fullscreenBtn" type="button" class="glass-btn" title="Toggle Fullscreen">
+          ⛶ Fullscreen
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Responsive Grid -->
+    <main class="main-grid">
+      
+      <!-- Left Column: Wheel Stage -->
+      <section class="wheel-stage">
+        <!-- Grand Champion Banner (Last Man Standing 1 survivor left) -->
+        <div id="championBanner" class="champion-banner hidden">
+          <div class="champion-banner-label">🏆 Grand Champion — Last Man Standing 🏆</div>
+          <div id="championNameDisplay" class="champion-banner-name"></div>
+        </div>
+
+        <!-- Wheel Canvas + HTML Center Hub Button Overlay -->
+        <div class="wheel-container">
+          <div class="wheel-glow"></div>
+          <canvas id="wheelCanvas"></canvas>
+
+          <button id="hubSpinBtn" type="button" aria-label="Spin the wheel">
+            <img id="hubCustomImg" class="hidden" src="" alt="Custom Spin Button" />
+            <div id="hubImgOverlay" class="hidden"></div>
+            <span id="hubText">SPIN</span>
+          </button>
+        </div>
+
+        <!-- Primary Spin Button & Last Man Standing Switch -->
+        <div class="wheel-controls">
+          <button id="mainSpinBtn" type="button" class="primary-spin-btn">
+            <span>🎡</span>
+            <span id="mainSpinBtnLabel">SPIN THE WHEEL</span>
+          </button>
+
+          <div class="lms-card">
+            <div class="lms-info">
+              <span style="font-size: 1.25rem;">⚔️</span>
+              <div>
+                <div class="lms-title">Last Man Standing</div>
+                <div class="lms-desc">Automatically remove picked winners after each spin</div>
+              </div>
+            </div>
+            <label class="switch" aria-label="Toggle Last Man Standing">
+              <input type="checkbox" id="lmsToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Tabbed Control Panel -->
+      <section class="control-panel">
+        <!-- Navigation Tabs -->
+        <div class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="entries">
+            <span>Entries</span>
+            <span id="tabEntriesCount" class="tab-badge">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="customize">
+            <span>Customize</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="history">
+            <span>History</span>
+            <span id="tabHistoryCount" class="tab-badge">0</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: ENTRIES -->
+        <div id="panel-entries" class="tab-panel">
+          <form id="quickAddForm" class="input-row">
+            <input type="text" id="quickAddInput" class="text-input" placeholder="Type a name & press Enter..." maxlength="45" />
+            <button type="submit" class="btn-accent">+ Add</button>
+          </form>
+
+          <div class="toolbar-row">
+            <div class="toolbar-group">
+              <button type="button" id="shuffleBtn" class="chip-btn">🔀 Shuffle</button>
+              <button type="button" id="sortBtn" class="chip-btn">🔤 Sort A-Z</button>
+              <button type="button" id="dedupeBtn" class="chip-btn">✨ Deduplicate</button>
+            </div>
+            <button type="button" id="clearNamesBtn" class="chip-btn danger">Clear</button>
+          </div>
+
+          <div>
+            <div class="field-header">
+              <label for="namesTextarea" class="field-label">Entries (One Name Per Line)</label>
+              <span id="liveCounterLabel" class="count-highlight" style="font-size: 0.76rem;">0 entries</span>
+            </div>
+            <textarea id="namesTextarea" class="names-textarea" placeholder="Paste or enter names here, one per line..."></textarea>
+          </div>
+
+          <!-- Eliminated Restore Banner -->
+          <div id="restoreBanner" class="restore-banner hidden">
+            <span><strong id="eliminatedInlineCount">0</strong> picked/eliminated names in History.</span>
+            <button type="button" id="restoreAllBtn" class="btn-indigo">Restore All</button>
+          </div>
+
+          <div class="preset-footer">
+            <span>Quick load sample lists:</span>
+            <div class="toolbar-group">
+              <button type="button" id="loadSampleBtn" class="chip-btn">Sample Names</button>
+              <button type="button" id="loadNumbersBtn" class="chip-btn">1–20 Numbers</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CUSTOMIZE -->
+        <div id="panel-customize" class="tab-panel hidden">
+          
+          <!-- Title & Center Hub Text -->
+          <div class="two-col-inputs">
+            <div>
+              <label for="titleInput" class="field-label" style="display:block; margin-bottom:5px;">Giveaway Title</label>
+              <input type="text" id="titleInput" class="text-input" maxlength="36" placeholder="Giveaway Spinner" />
+            </div>
+            <div>
+              <label for="hubTextInput" class="field-label" style="display:block; margin-bottom:5px;">Center Hub Text</label>
+              <input type="text" id="hubTextInput" class="text-input" maxlength="14" placeholder="SPIN" />
+            </div>
+          </div>
+
+          <!-- Color Palettes -->
+          <div>
+            <span class="field-label" style="display:block; margin-bottom:7px;">Wheel Color Palette</span>
+            <div id="paletteGrid" class="palette-grid"></div>
+          </div>
+
+          <!-- Spin Duration -->
+          <div class="range-group">
+            <div class="range-header">
+              <label for="durationSlider" class="field-label">Spin Duration</label>
+              <span id="durationValueLabel" class="range-val">5.0 sec</span>
+            </div>
+            <input type="range" id="durationSlider" min="4" max="6" step="0.2" value="5" />
+          </div>
+
+          <!-- Pick Sound Effects Customization -->
+          <div class="section-divider">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span class="field-label">Pick Sound Effect</span>
+              <span id="customAudioBadge" class="lms-pill-badge hidden" style="background:rgba(16,185,129,0.2); color:#6ee7b7; border-color:rgba(16,185,129,0.4);">🎵 Custom Audio</span>
+            </div>
+
+            <div class="input-row">
+              <select id="soundPresetSelect" class="select-input" aria-label="Select pick sound effect">
+                <option value="auto">🤖 Auto (Fanfare on Win / Sad Trombone on Elim)</option>
+                <option value="fanfare">🎺 Victory Fanfare</option>
+                <option value="airhorn">📢 Hype Airhorn</option>
+                <option value="trombone">📯 Sad Trombone (Wah-Wah-Waaah)</option>
+                <option value="retro">👾 Retro 8-Bit Level-Up</option>
+                <option value="drumroll">🥁 Drumroll &amp; Cymbal Crash</option>
+                <option value="chime">✨ Zen Harp Chime</option>
+                <option value="custom">📁 Custom Uploaded Audio</option>
+              </select>
+              <button type="button" id="testSoundBtn" class="chip-btn" style="white-space:nowrap; padding:0 14px;">🔊 Test</button>
+            </div>
+
+            <div class="toolbar-row">
+              <label class="file-upload-btn" style="flex:1;">
+                <span>🎵 Upload Audio (.mp3 / .wav / .ogg)</span>
+                <input type="file" id="soundFileInput" accept="audio/*" class="hidden" />
+              </label>
+              <button type="button" id="clearCustomSoundBtn" class="chip-btn danger hidden">Clear Audio</button>
+            </div>
+          </div>
+
+          <!-- Pick Visual Animation Customization -->
+          <div class="section-divider">
+            <span class="field-label">Pick Visual Animation</span>
+            <div class="input-row">
+              <select id="animPresetSelect" class="select-input" aria-label="Select pick visual animation">
+                <option value="auto">🤖 Auto (Fireworks on Win / Sad Faces on Elim)</option>
+                <option value="fireworks">🎆 Fireworks Show</option>
+                <option value="confetti">🎊 Confetti Burst</option>
+                <option value="sad">😢 Sad Faces &amp; Tears (Elimination)</option>
+                <option value="money">💰 Money &amp; Gold Rain</option>
+                <option value="hearts">💖 Hearts &amp; Shooting Stars</option>
+                <option value="none">🚫 None (Clean Popup Only)</option>
+              </select>
+              <button type="button" id="testAnimBtn" class="chip-btn" style="white-space:nowrap; padding:0 14px;">✨ Preview</button>
+            </div>
+          </div>
+
+          <!-- Background Image Customization -->
+          <div class="section-divider">
+            <span class="field-label">Background Image & Theme</span>
+            <div id="bgPresetGrid" class="bg-preset-grid"></div>
+
+            <div class="two-col-inputs">
+              <label class="file-upload-btn">
+                <span>🖼️ Upload Background</span>
+                <input type="file" id="bgFileInput" accept="image/*" class="hidden" />
+              </label>
+              <div class="input-row">
+                <input type="url" id="bgUrlInput" class="text-input" placeholder="Paste image URL..." />
+                <button type="button" id="applyBgUrlBtn" class="btn-accent">Set</button>
+              </div>
+            </div>
+
+            <div class="two-col-inputs">
+              <div class="range-group">
+                <div class="range-header">
+                  <span>Backdrop Dim</span>
+                  <span id="dimValueLabel" class="range-val">35%</span>
+                </div>
+                <input type="range" id="dimSlider" min="0" max="85" step="5" value="35" />
+              </div>
+              <div class="range-group">
+                <div class="range-header">
+                  <span>Backdrop Blur</span>
+                  <span id="blurValueLabel" class="range-val">0px</span>
+                </div>
+                <input type="range" id="blurSlider" min="0" max="16" step="1" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Center Spin Button Image Customization -->
+          <div class="section-divider">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span class="field-label">Center Spin Button Image</span>
+              <button type="button" id="resetHubImgBtn" class="link-danger hidden">Reset Button</button>
+            </div>
+
+            <div class="two-col-inputs">
+              <label class="file-upload-btn">
+                <span>🎯 Upload Logo / Icon</span>
+                <input type="file" id="hubFileInput" accept="image/*" class="hidden" />
+              </label>
+              <div class="input-row">
+                <input type="url" id="hubUrlInput" class="text-input" placeholder="Paste logo/icon URL..." />
+                <button type="button" id="applyHubUrlBtn" class="btn-accent">Set</button>
+              </div>
+            </div>
+
+            <div id="hubImgControls" class="sub-card hidden">
+              <div class="range-group">
+                <div class="range-header">
+                  <span>Image Zoom / Scale</span>
+                  <span id="hubScaleValueLabel" class="range-val">100%</span>
+                </div>
+                <input type="range" id="hubScaleSlider" min="50" max="200" step="5" value="100" />
+              </div>
+              <label class="checkbox-row">
+                <span>Show "SPIN" text overlay on top of image</span>
+                <input type="checkbox" id="hubShowTextToggle" />
+              </label>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; padding-top:8px;">
+            <button type="button" id="factoryResetBtn" class="link-danger">Reset All Settings & Data</button>
+          </div>
+        </div>
+
+        <!-- TAB 3: HISTORY -->
+        <div id="panel-history" class="tab-panel hidden">
+          <div class="toolbar-row">
+            <span class="field-label">Picked / Eliminated Winners</span>
+            <div class="toolbar-group">
+              <button type="button" id="restoreAllHistoryBtn" class="btn-indigo">Reset Round / Restore All</button>
+              <button type="button" id="clearHistoryBtn" class="chip-btn">Clear Log</button>
+            </div>
+          </div>
+          <div id="historyListContainer" class="history-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Subtle App Footer -->
+    <footer class="app-footer">
+      <span>Giveaway Wheel Spinner • v1.3</span>
+      <span>Owned By <strong>GreyhoundPicking</strong></span>
+    </footer>
+  </div>
+
+  <!-- Winner Celebration Modal -->
+  <div id="winnerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="modalBadge" class="modal-badge">🎉 Selected Winner 🎉</div>
+      <div class="winner-box">
+        <div id="modalWinnerName" class="winner-name-text">Player Name</div>
+      </div>
+      <p id="modalSubtitle" class="modal-subtitle">Congratulations!</p>
+      <div id="modalActions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width: 380px; border-color: rgba(255,255,255,0.2);">
+      <h3 id="confirmTitle" style="font-size: 1.15rem; font-weight: 800; margin-bottom: 8px;">Confirm Action</h3>
+      <p id="confirmMessage" class="modal-subtitle" style="margin-bottom: 18px;">Are you sure?</p>
+      <div class="modal-actions">
+        <button type="button" id="confirmCancelBtn" class="modal-btn secondary">Cancel</button>
+        <button type="button" id="confirmOkBtn" class="modal-btn danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help, Quick Start Tutorial & Version History Modal -->
+  <div id="helpModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-card help-modal-card">
+      <div class="help-modal-header">
+        <h2 id="helpModalTitle" class="help-modal-title">
+          <span>🎡</span>
+          <span>Help &amp; Quick Start Guide</span>
+        </h2>
+        <button type="button" id="helpCloseTopBtn" class="help-close-btn" aria-label="Close Help">✕</button>
+      </div>
+
+      <div class="help-modal-body">
+        <!-- Quick Start Tutorial -->
+        <div>
+          <div class="help-section-title">📖 Quick Start Tutorial</div>
+          <ol class="tutorial-list">
+            <li class="tutorial-step">
+              <span class="step-num">1</span>
+              <div><strong>Add Entrants:</strong> Open the <strong>Entries</strong> tab to type names one by one, paste a multi-line list, or use <strong>Shuffle</strong>, <strong>Sort A-Z</strong>, and <strong>Deduplicate</strong>.</div>
+            </li>
+            <li class="tutorial-step">
+              <span class="step-num">2</span>
+              <div><strong>Spin the Wheel:</strong> Click the center <strong>SPIN</strong> hub, tap <strong>Spin the Wheel</strong>, click directly on the wheel, or press <strong>Spacebar</strong> on PC.</div>
+            </li>
+            <li class="tutorial-step">
+              <span class="step-num">3</span>
+              <div><strong>Last Man Standing Mode:</strong> Toggle <strong>Last Man Standing</strong> below the wheel to automatically eliminate each picked name until 1 Grand Champion remains. Restore eliminated players anytime in the <strong>History</strong> tab.</div>
+            </li>
+            <li class="tutorial-step">
+              <span class="step-num">4</span>
+              <div><strong>Custom Images, Sounds &amp; Animations:</strong> Use the <strong>Customize</strong> tab to upload a custom background (with Dim &amp; Blur sliders), set a custom center Spin Button logo, and choose pick sound effects &amp; visual animations.</div>
+            </li>
+          </ol>
+        </div>
+
+        <!-- Version History -->
+        <div>
+          <div class="help-section-title">🚀 Version History</div>
+          <div class="version-list">
+            <div class="version-card">
+              <div class="version-header">
+                <span class="version-tag">v1.4 — Offline Download, PWA Install &amp; Android APK Builder</span>
+                <span class="version-badge">Latest</span>
+              </div>
+              <p class="version-notes">Added one-click <strong>Download Offline HTML</strong> (bakes your current names, theme, and custom images into a portable single file), native <strong>Install App (PWA)</strong> support with offline Service Worker caching, and an <strong>Android APK Project Exporter</strong> for Capacitor/Android Studio.</p>
+            </div>
+
+            <div class="version-card">
+              <div class="version-header">
+                <span class="version-tag">v1.3 — Help, Tutorial &amp; Branding</span>
+              </div>
+              <p class="version-notes">Added the Help button &amp; modal with a step-by-step Quick Start Tutorial, Version History changelog, Spacebar spin shortcut, and official <strong>Owned By GreyhoundPicking</strong> attribution.</p>
+            </div>
+
+            <div class="version-card">
+              <div class="version-header">
+                <span class="version-tag">v1.2 — Custom Pick Sounds &amp; Animations</span>
+              </div>
+              <p class="version-notes">Added customizable pick sounds (Auto smart mode, Victory Fanfare, Hype Airhorn, Sad Trombone, Retro 8-Bit, Drumroll, Zen Chime, plus custom audio file uploads) and pick visual animations (Fireworks Show, Sad Faces &amp; Tears, Money Rain, Hearts &amp; Stars, and Confetti).</p>
+            </div>
+
+            <div class="version-card">
+              <div class="version-header">
+                <span class="version-tag">v1.1 — Custom Center Spin Button &amp; Offline Engine</span>
+              </div>
+              <p class="version-notes">Added custom center SPIN button image upload/URL support with a 50%–200% zoom/scale slider, SPIN text overlay toggle, and a self-contained zero-dependency architecture.</p>
+            </div>
+
+            <div class="version-card">
+              <div class="version-header">
+                <span class="version-tag">v1.0 — Initial Release</span>
+              </div>
+              <p class="version-notes">Launched the PC &amp; Mobile responsive Giveaway Wheel Spinner with custom background images, backdrop dim/blur sliders, color palettes, and Last Man Standing elimination mode.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ownership Footer -->
+      <div class="help-ownership-footer">
+        <div class="ownership-pill">
+          <span>🏆</span>
+          <span>Owned By GreyhoundPicking</span>
+        </div>
+        <button type="button" id="helpCloseBottomBtn" class="btn-accent">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Download Offline & Android APK Export Modal -->
+  <div id="exportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card help-modal-card">
+      <div class="help-modal-header">
+        <h2 id="exportModalTitle" class="help-modal-title">
+          <span>📥</span>
+          <span>Offline Download &amp; Android App</span>
+        </h2>
+        <button type="button" id="exportCloseTopBtn" class="help-close-btn" aria-label="Close Download Modal">✕</button>
+      </div>
+
+      <div class="help-modal-body">
+        <!-- Option 1: Portable Offline HTML -->
+        <div class="version-card">
+          <div class="version-header">
+            <span class="version-tag">1. Download Offline HTML (PC &amp; Mobile)</span>
+            <span class="version-badge">Instant</span>
+          </div>
+          <p class="version-notes" style="margin-bottom: 10px;">
+            Downloads a 100% self-contained <strong>.html</strong> file with all your current names, custom background, center spin button image, and settings baked inside. Share via email, USB, Discord, or open directly in Chrome/Safari with zero internet required.
+          </p>
+          <button type="button" id="downloadOfflineHtmlBtn" class="btn-accent" style="width: 100%; padding: 11px;">
+            💾 Download Portable Offline File (.html)
+          </button>
+        </div>
+
+        <!-- Option 2: Direct Android / Desktop App Install (PWA) -->
+        <div class="version-card">
+          <div class="version-header">
+            <span class="version-tag">2. Install Directly on Android / PC (No PC Needed)</span>
+            <span class="version-badge" style="background: rgba(99,102,241,0.22); color: #c7d2fe; border-color: rgba(129,140,248,0.4);">WebAPK</span>
+          </div>
+          <p class="version-notes" style="margin-bottom: 10px;">
+            Android Chrome natively packages Progressive Web Apps into a real Android app package (WebAPK) on your home screen and app drawer with full offline support:
+          </p>
+          <ol class="tutorial-list" style="margin-bottom: 10px;">
+            <li class="tutorial-step" style="padding: 8px 10px;">
+              <span class="step-num">1</span>
+              <div>Open this page (or your downloaded HTML hosted on any HTTPS link like GitHub Pages / Netlify / Tiiny.host) in <strong>Chrome on Android</strong>.</div>
+            </li>
+            <li class="tutorial-step" style="padding: 8px 10px;">
+              <span class="step-num">2</span>
+              <div>Tap the <strong>⋮ Menu</strong> (top right) and select <strong>"Add to Home screen" → "Install app"</strong>.</div>
+            </li>
+          </ol>
+          <button type="button" id="triggerPwaInstallBtn" class="chip-btn" style="width: 100%; padding: 10px; font-weight: 800;">
+            📲 Install App Now (If Supported by Browser)
+          </button>
+        </div>
+
+        <!-- Option 3: Build Standalone .APK File -->
+        <div class="version-card">
+          <div class="version-header">
+            <span class="version-tag">3. Build a Standalone Android .APK File</span>
+            <span class="version-badge" style="background: rgba(245,158,11,0.2); color: #fde68a; border-color: rgba(251,191,36,0.4);">Capacitor / Studio</span>
+          </div>
+          <p class="version-notes" style="margin-bottom: 10px;">
+            Because raw <code>.apk</code> binaries must be compiled with the Android SDK, you can export a pre-configured <strong>Capacitor Android Project</strong> (<code>package.json</code>, <code>capacitor.config.json</code>, and <code>www/index.html</code>) or convert the offline HTML into an APK in 60 seconds using <strong>Website 2 APK Builder</strong> / <strong>Capacitor</strong>:
+          </p>
+          <div class="two-col-inputs">
+            <button type="button" id="downloadCapacitorBundleBtn" class="chip-btn" style="padding: 10px; font-weight: 700;">
+              📦 Download APK Build Files (.json + script)
+            </button>
+            <button type="button" id="copyApkCommandsBtn" class="chip-btn" style="padding: 10px; font-weight: 700;">
+              📋 Copy Terminal APK Commands
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="help-ownership-footer">
+        <div class="ownership-pill">
+          <span>🏆</span>
+          <span>Owned By GreyhoundPicking</span>
+        </div>
+        <button type="button" id="exportCloseBottomBtn" class="btn-accent">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      /* =======================================================================
+         1. CONSTANTS & PRESETS
+         ======================================================================= */
+      const STORAGE_KEY = 'giveaway_wheel_spinner_state_v2';
+
+      const DEFAULT_NAMES = [
+        'Alex Rivera',
+        'Jordan Taylor',
+        'Samira Patel',
+        'Chris Morgan',
+        'Casey Chen',
+        'Dakota Brooks',
+        'Jamie Foster',
+        'Riley Kim'
+      ];
+
+      const PALETTES = [
+        {
+          id: 'neon',
+          name: 'Neon Party',
+          colors: ['#ff007f', '#00e5ff', '#7c3aed', '#10b981', '#f59e0b', '#3b82f6', '#f97316', '#ec4899']
+        },
+        {
+          id: 'royal',
+          name: 'Royal Gold',
+          colors: ['#b45309', '#1e293b', '#d97706', '#0f172a', '#f59e0b', '#334155', '#92400e', '#475569']
+        },
+        {
+          id: 'sunset',
+          name: 'Sunset Pop',
+          colors: ['#f43f5e', '#fb923c', '#facc15', '#ec4899', '#8b5cf6', '#f97316', '#e11d48', '#fbbf24']
+        },
+        {
+          id: 'cyber',
+          name: 'Cyber Mint',
+          colors: ['#059669', '#0284c7', '#10b981', '#06b6d4', '#14b8a6', '#2563eb', '#34d399', '#38bdf8']
+        },
+        {
+          id: 'pastel',
+          name: 'Pastel Dream',
+          colors: ['#fb7185', '#fbbf24', '#34d399', '#60a5fa', '#a78bfa', '#f472b6', '#2dd4bf', '#fdba74']
+        }
+      ];
+
+      const BG_PRESETS = [
+        {
+          id: 'midnight',
+          label: 'Midnight',
+          css: 'radial-gradient(circle at 20% 20%, #1e1b4b 0%, #0f172a 45%, #020617 100%)'
+        },
+        {
+          id: 'aurora',
+          label: 'Aurora',
+          css: 'linear-gradient(135deg, #0f172a 0%, #311042 45%, #064e3b 100%)'
+        },
+        {
+          id: 'arena',
+          label: 'Arena',
+          css: 'radial-gradient(circle at 50% 0%, #7f1d1d 0%, #1e1b4b 55%, #060913 100%)'
+        },
+        {
+          id: 'studio',
+          label: 'Studio',
+          css: 'linear-gradient(160deg, #022c22 0%, #0f172a 55%, #1e293b 100%)'
+        }
+      ];
+
+      /* =======================================================================
+         2. APPLICATION STATE
+         ======================================================================= */
+      function getDefaultState() {
+        return {
+          names: [...DEFAULT_NAMES],
+          history: [], // { name, time, removed }
+          lastManStanding: false,
+          soundEnabled: true,
+          title: 'Giveaway Spinner',
+          hubText: 'SPIN',
+          hubImgUrl: '',
+          hubImgScale: 100,
+          hubShowTextWithImg: false,
+          paletteId: 'neon',
+          spinDuration: 5.0,
+          soundPreset: 'auto',
+          animPreset: 'auto',
+          bgType: 'preset',
+          bgPresetId: 'midnight',
+          customBgUrl: '',
+          bgDim: 35,
+          bgBlur: 0
+        };
+      }
+
+      let state = getDefaultState();
+      let customAudioObjectUrl = '';
+      let customAudioFileName = '';
+      let activeHtmlAudio = null;
+
+      // Wheel Physics & Animation State
+      let currentRotation = 0; // radians
+      let isSpinning = false;
+      let flapperAngle = 0; // physical top pointer deflection
+      let lastTickIndex = -1;
+      let activeWinnerName = null;
+      let activeWinnerIndex = -1;
+
+      /* =======================================================================
+         3. SAFE DOM ELEMENT REFERENCES
+         ======================================================================= */
+      const el = {
+        bgLayer: document.getElementById('bgLayer'),
+        bgOverlay: document.getElementById('bgOverlay'),
+        vignetteFlash: document.getElementById('vignetteFlash'),
+        wheelCanvas: document.getElementById('wheelCanvas'),
+        confettiCanvas: document.getElementById('confettiCanvas'),
+        toastContainer: document.getElementById('toastContainer'),
+
+        appHeaderTitle: document.getElementById('appHeaderTitle'),
+        headerCountBadge: document.getElementById('headerCountBadge'),
+        headerModeBadge: document.getElementById('headerModeBadge'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        soundStatusIcon: document.getElementById('soundStatusIcon'),
+        soundStatusLabel: document.getElementById('soundStatusLabel'),
+        exportHubBtn: document.getElementById('exportHubBtn'),
+        helpBtn: document.getElementById('helpBtn'),
+        fullscreenBtn: document.getElementById('fullscreenBtn'),
+
+        championBanner: document.getElementById('championBanner'),
+        championNameDisplay: document.getElementById('championNameDisplay'),
+        hubSpinBtn: document.getElementById('hubSpinBtn'),
+        hubCustomImg: document.getElementById('hubCustomImg'),
+        hubImgOverlay: document.getElementById('hubImgOverlay'),
+        hubText: document.getElementById('hubText'),
+        mainSpinBtn: document.getElementById('mainSpinBtn'),
+        mainSpinBtnLabel: document.getElementById('mainSpinBtnLabel'),
+        lmsToggle: document.getElementById('lmsToggle'),
+
+        tabBtns: document.querySelectorAll('.tab-btn'),
+        tabPanels: {
+          entries: document.getElementById('panel-entries'),
+          customize: document.getElementById('panel-customize'),
+          history: document.getElementById('panel-history')
+        },
+        tabEntriesCount: document.getElementById('tabEntriesCount'),
+        tabHistoryCount: document.getElementById('tabHistoryCount'),
+
+        quickAddForm: document.getElementById('quickAddForm'),
+        quickAddInput: document.getElementById('quickAddInput'),
+        shuffleBtn: document.getElementById('shuffleBtn'),
+        sortBtn: document.getElementById('sortBtn'),
+        dedupeBtn: document.getElementById('dedupeBtn'),
+        clearNamesBtn: document.getElementById('clearNamesBtn'),
+        namesTextarea: document.getElementById('namesTextarea'),
+        liveCounterLabel: document.getElementById('liveCounterLabel'),
+        restoreBanner: document.getElementById('restoreBanner'),
+        eliminatedInlineCount: document.getElementById('eliminatedInlineCount'),
+        restoreAllBtn: document.getElementById('restoreAllBtn'),
+        loadSampleBtn: document.getElementById('loadSampleBtn'),
+        loadNumbersBtn: document.getElementById('loadNumbersBtn'),
+
+        titleInput: document.getElementById('titleInput'),
+        hubTextInput: document.getElementById('hubTextInput'),
+        paletteGrid: document.getElementById('paletteGrid'),
+        durationSlider: document.getElementById('durationSlider'),
+        durationValueLabel: document.getElementById('durationValueLabel'),
+        soundPresetSelect: document.getElementById('soundPresetSelect'),
+        testSoundBtn: document.getElementById('testSoundBtn'),
+        soundFileInput: document.getElementById('soundFileInput'),
+        clearCustomSoundBtn: document.getElementById('clearCustomSoundBtn'),
+        customAudioBadge: document.getElementById('customAudioBadge'),
+        animPresetSelect: document.getElementById('animPresetSelect'),
+        testAnimBtn: document.getElementById('testAnimBtn'),
+        bgPresetGrid: document.getElementById('bgPresetGrid'),
+        bgFileInput: document.getElementById('bgFileInput'),
+        bgUrlInput: document.getElementById('bgUrlInput'),
+        applyBgUrlBtn: document.getElementById('applyBgUrlBtn'),
+        dimSlider: document.getElementById('dimSlider'),
+        dimValueLabel: document.getElementById('dimValueLabel'),
+        blurSlider: document.getElementById('blurSlider'),
+        blurValueLabel: document.getElementById('blurValueLabel'),
+
+        hubFileInput: document.getElementById('hubFileInput'),
+        hubUrlInput: document.getElementById('hubUrlInput'),
+        applyHubUrlBtn: document.getElementById('applyHubUrlBtn'),
+        resetHubImgBtn: document.getElementById('resetHubImgBtn'),
+        hubImgControls: document.getElementById('hubImgControls'),
+        hubScaleSlider: document.getElementById('hubScaleSlider'),
+        hubScaleValueLabel: document.getElementById('hubScaleValueLabel'),
+        hubShowTextToggle: document.getElementById('hubShowTextToggle'),
+        factoryResetBtn: document.getElementById('factoryResetBtn'),
+
+        restoreAllHistoryBtn: document.getElementById('restoreAllHistoryBtn'),
+        clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+        historyListContainer: document.getElementById('historyListContainer'),
+
+        winnerModal: document.getElementById('winnerModal'),
+        modalBadge: document.getElementById('modalBadge'),
+        modalWinnerName: document.getElementById('modalWinnerName'),
+        modalSubtitle: document.getElementById('modalSubtitle'),
+        modalActions: document.getElementById('modalActions'),
+
+        confirmModal: document.getElementById('confirmModal'),
+        confirmTitle: document.getElementById('confirmTitle'),
+        confirmMessage: document.getElementById('confirmMessage'),
+        confirmCancelBtn: document.getElementById('confirmCancelBtn'),
+        confirmOkBtn: document.getElementById('confirmOkBtn'),
+
+        helpModal: document.getElementById('helpModal'),
+        helpCloseTopBtn: document.getElementById('helpCloseTopBtn'),
+        helpCloseBottomBtn: document.getElementById('helpCloseBottomBtn'),
+
+        exportModal: document.getElementById('exportModal'),
+        exportCloseTopBtn: document.getElementById('exportCloseTopBtn'),
+        exportCloseBottomBtn: document.getElementById('exportCloseBottomBtn'),
+        downloadOfflineHtmlBtn: document.getElementById('downloadOfflineHtmlBtn'),
+        triggerPwaInstallBtn: document.getElementById('triggerPwaInstallBtn'),
+        downloadCapacitorBundleBtn: document.getElementById('downloadCapacitorBundleBtn'),
+        copyApkCommandsBtn: document.getElementById('copyApkCommandsBtn')
+      };
+
+      const wheelCtx = el.wheelCanvas ? el.wheelCanvas.getContext('2d') : null;
+      const confettiCtx = el.confettiCanvas ? el.confettiCanvas.getContext('2d') : null;
+
+      /* =======================================================================
+         4. SAFE STORAGE & TOAST NOTIFICATIONS
+         ======================================================================= */
+      function showToast(message) {
+        if (!el.toastContainer) return;
+        const toast = document.createElement('div');
+        toast.className = 'toast-msg';
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
+        }, 2600);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Graceful fallback when large base64 images exceed browser localStorage quota
+          try {
+            const lightCopy = { ...state };
+            if (lightCopy.customBgUrl && lightCopy.customBgUrl.startsWith('data:')) {
+              lightCopy.customBgUrl = '';
+              lightCopy.bgType = 'preset';
+            }
+            if (lightCopy.hubImgUrl && lightCopy.hubImgUrl.startsWith('data:')) {
+              lightCopy.hubImgUrl = '';
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(lightCopy));
+            showToast('Image active for this session (too large for permanent browser cache).');
+          } catch (innerErr) {
+            // Ignore storage errors in private/restricted browsing modes
+          }
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state = { ...getDefaultState(), ...parsed };
+            if (!Array.isArray(state.names)) state.names = [...DEFAULT_NAMES];
+            if (!Array.isArray(state.history)) state.history = [];
+            if (state.soundPreset === 'custom' && !customAudioObjectUrl) {
+              state.soundPreset = 'auto';
+            }
+          }
+        } catch (err) {
+          state = getDefaultState();
+        }
+      }
+
+      /* =======================================================================
+         5. WEB AUDIO API SOUND SYNTHESIZER (SAFE INITIALIZATION)
+         ======================================================================= */
+      let audioCtx = null;
+
+      function ensureAudioContext() {
+        if (!state.soundEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              audioCtx = new AudioContextClass();
+            }
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function playTickSound(speedRatio = 1) {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          const baseFreq = 520 + Math.min(350, speedRatio * 220);
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
+
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } catch (err) {
+          // Silently ignore audio playback errors
+        }
+      }
+
+      function playVictorySound() {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        try {
+          const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+          const now = ctx.currentTime;
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            const start = now + idx * 0.1;
+            const duration = idx === notes.length - 1 ? 0.55 : 0.22;
+
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(0.18, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + duration + 0.02);
+          });
+        } catch (err) {
+          // Silently ignore audio errors
+        }
+      }
+
+      function playAirhornSound() {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const bursts = [
+            { start: 0, dur: 0.14 },
+            { start: 0.18, dur: 0.14 },
+            { start: 0.36, dur: 0.55 }
+          ];
+          const freqs = [493.88, 369.99]; // B4 + F#4 stadium horn fifth
+
+          bursts.forEach(b => {
+            freqs.forEach(f => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(f * 0.96, now + b.start);
+              osc.frequency.linearRampToValueAtTime(f, now + b.start + 0.03);
+
+              gain.gain.setValueAtTime(0.001, now + b.start);
+              gain.gain.linearRampToValueAtTime(0.11, now + b.start + 0.02);
+              gain.gain.setValueAtTime(0.1, now + b.start + b.dur - 0.03);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + b.start + b.dur);
+
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now + b.start);
+              osc.stop(now + b.start + b.dur + 0.02);
+            });
+          });
+        } catch (err) {}
+      }
+
+      function playSadTromboneSound() {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          // Classic D4 -> C#4 -> C4 -> B3 descending wah-wah-wah-waaaah
+          const steps = [
+            { freq: 293.66, start: 0.0, dur: 0.32, slideTo: 286 },
+            { freq: 277.18, start: 0.36, dur: 0.32, slideTo: 270 },
+            { freq: 261.63, start: 0.72, dur: 0.32, slideTo: 255 },
+            { freq: 246.94, start: 1.08, dur: 0.85, slideTo: 215 }
+          ];
+
+          steps.forEach((s, idx) => {
+            const osc = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(s.freq, now + s.start);
+            osc.frequency.linearRampToValueAtTime(s.slideTo, now + s.start + s.dur);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(950, now + s.start);
+            if (idx === 3) {
+              // Comedic vibrato wobble on final note
+              for (let w = 0; w < 6; w++) {
+                filter.frequency.linearRampToValueAtTime(
+                  w % 2 === 0 ? 1150 : 650,
+                  now + s.start + (w + 1) * 0.13
+                );
+              }
+            }
+
+            gain.gain.setValueAtTime(0.001, now + s.start);
+            gain.gain.linearRampToValueAtTime(0.16, now + s.start + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + s.start + s.dur);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + s.start);
+            osc.stop(now + s.start + s.dur + 0.03);
+          });
+        } catch (err) {}
+      }
+
+      function playRetroLevelUpSound() {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const notes = [329.63, 392.0, 659.25, 523.25, 587.33, 783.99];
+          notes.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'square';
+            const start = now + idx * 0.085;
+            const dur = idx === notes.length - 1 ? 0.35 : 0.08;
+
+            osc.frequency.setValueAtTime(f, start);
+            gain.gain.setValueAtTime(0.09, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + dur + 0.01);
+          });
+        } catch (err) {}
+      }
+
+      function playDrumrollSound() {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          // Snare hits accelerating into crash
+          for (let i = 0; i < 12; i++) {
+            const t = now + i * 0.065;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(175 + i * 6, t);
+            osc.frequency.exponentialRampToValueAtTime(65, t + 0.05);
+            gain.gain.setValueAtTime(0.08 + i * 0.008, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.06);
+          }
+
+          // Noise cymbal crash at the end
+          const crashStart = now + 12 * 0.065;
+          const bufferSize = ctx.sampleRate * 0.65;
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let j = 0; j < bufferSize; j++) {
+            data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (ctx.sampleRate * 0.22));
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(2400, crashStart);
+
+          const crashGain = ctx.createGain();
+          crashGain.gain.setValueAtTime(0.24, crashStart);
+          crashGain.gain.exponentialRampToValueAtTime(0.001, crashStart + 0.65);
+
+          noise.connect(hp);
+          hp.connect(crashGain);
+          crashGain.connect(ctx.destination);
+          noise.start(crashStart);
+        } catch (err) {}
+      }
+
+      function playZenChimeSound() {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const chord = [523.25, 659.25, 783.99, 987.77, 1174.66]; // Cmaj9
+          chord.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            const start = now + idx * 0.09;
+            osc.frequency.setValueAtTime(f, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(0.11, start + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0008, start + 1.1);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 1.15);
+          });
+        } catch (err) {}
+      }
+
+      function playCustomUploadedSound() {
+        if (!state.soundEnabled || !customAudioObjectUrl) {
+          playVictorySound();
+          return;
+        }
+        try {
+          if (activeHtmlAudio) {
+            activeHtmlAudio.pause();
+            activeHtmlAudio.currentTime = 0;
+          }
+          activeHtmlAudio = new Audio(customAudioObjectUrl);
+          activeHtmlAudio.volume = 0.85;
+          activeHtmlAudio.play().catch(() => {
+            playVictorySound();
+          });
+        } catch (err) {
+          playVictorySound();
+        }
+      }
+
+      function playSelectedPickSound(context = { isEliminated: false, isChampion: false }) {
+        if (!state.soundEnabled) return;
+        let mode = state.soundPreset || 'auto';
+
+        if (mode === 'auto') {
+          if (context.isChampion) {
+            mode = 'fanfare';
+          } else if (context.isEliminated) {
+            mode = 'trombone';
+          } else {
+            mode = 'fanfare';
+          }
+        }
+
+        switch (mode) {
+          case 'airhorn':
+            playAirhornSound();
+            break;
+          case 'trombone':
+            playSadTromboneSound();
+            break;
+          case 'retro':
+            playRetroLevelUpSound();
+            break;
+          case 'drumroll':
+            playDrumrollSound();
+            break;
+          case 'chime':
+            playZenChimeSound();
+            break;
+          case 'custom':
+            playCustomUploadedSound();
+            break;
+          case 'fanfare':
+          default:
+            playVictorySound();
+            break;
+        }
+      }
+
+      /* =======================================================================
+         6. MULTI-EFFECT VISUAL ANIMATION ENGINE (CONFETTI, FIREWORKS, SAD FACES, ETC.)
+         ======================================================================= */
+      let activeParticles = [];
+      let effectTimers = [];
+      let confettiAnimId = null;
+
+      function resizeConfettiCanvas() {
+        if (!el.confettiCanvas) return;
+        el.confettiCanvas.width = window.innerWidth;
+        el.confettiCanvas.height = window.innerHeight;
+      }
+
+      function clearScheduledEffects() {
+        effectTimers.forEach(id => clearTimeout(id));
+        effectTimers = [];
+      }
+
+      function flashRedVignette() {
+        if (!el.vignetteFlash) return;
+        el.vignetteFlash.style.opacity = '1';
+        setTimeout(() => {
+          if (el.vignetteFlash) el.vignetteFlash.style.opacity = '0';
+        }, 650);
+      }
+
+      function spawnConfettiBurst() {
+        const colors = ['#f59e0b', '#ec4899', '#10b981', '#3b82f6', '#a855f7', '#fde047'];
+        for (let i = 0; i < 130; i++) {
+          activeParticles.push({
+            kind: 'confetti',
+            x: window.innerWidth * 0.5 + (Math.random() - 0.5) * 180,
+            y: window.innerHeight * 0.42,
+            vx: (Math.random() - 0.5) * 16,
+            vy: (Math.random() - 0.85) * 16 - 4,
+            size: Math.random() * 8 + 5,
+            color: colors[i % colors.length],
+            rotation: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.25,
+            gravity: 0.34 + Math.random() * 0.12,
+            alpha: 1,
+            decay: 0.004
+          });
+        }
+      }
+
+      function spawnFireworkBurst(cx, cy) {
+        const palettes = [
+          ['#ff007f', '#ff77b7', '#ffffff'],
+          ['#00e5ff', '#38bdf8', '#e0f2fe'],
+          ['#fbbf24', '#f97316', '#fef08a'],
+          ['#a855f7', '#ec4899', '#f3e8ff'],
+          ['#10b981', '#34d399', '#ffffff']
+        ];
+        const chosen = palettes[Math.floor(Math.random() * palettes.length)];
+        const count = 64;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.12;
+          const speed = 2.5 + Math.random() * 7.5;
+          activeParticles.push({
+            kind: 'spark',
+            x: cx,
+            y: cy,
+            prevX: cx,
+            prevY: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: 2.2 + Math.random() * 2.2,
+            color: chosen[i % chosen.length],
+            gravity: 0.11,
+            drag: 0.965,
+            alpha: 1,
+            decay: 0.013 + Math.random() * 0.008
+          });
+        }
+      }
+
+      function spawnEmojiRain(emojis, count, mode = 'fall') {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        for (let i = 0; i < count; i++) {
+          const isFloatUp = mode === 'float';
+          activeParticles.push({
+            kind: 'emoji',
+            emoji: emojis[i % emojis.length],
+            x: Math.random() * w,
+            y: isFloatUp ? h + 30 + Math.random() * 240 : -30 - Math.random() * 320,
+            vx: (Math.random() - 0.5) * 2.2,
+            vy: isFloatUp ? -(2.2 + Math.random() * 3.5) : 2.6 + Math.random() * 3.8,
+            wobblePhase: Math.random() * Math.PI * 2,
+            wobbleSpeed: 0.04 + Math.random() * 0.04,
+            size: 26 + Math.random() * 18,
+            rotation: (Math.random() - 0.5) * 0.4,
+            vRot: (Math.random() - 0.5) * 0.04,
+            gravity: isFloatUp ? -0.01 : 0.045,
+            alpha: 1,
+            decay: 0.0045
+          });
+        }
+      }
+
+      function startParticleLoop() {
+        if (!el.confettiCanvas || !confettiCtx) return;
+        if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+
+        function animateEffects() {
+          confettiCtx.clearRect(0, 0, el.confettiCanvas.width, el.confettiCanvas.height);
+
+          for (let i = activeParticles.length - 1; i >= 0; i--) {
+            const p = activeParticles[i];
+
+            if (p.kind === 'confetti') {
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vy += p.gravity;
+              p.vx *= 0.99;
+              p.rotation += p.vRot;
+              p.alpha -= p.decay;
+
+              if (p.y > el.confettiCanvas.height + 35 || p.alpha <= 0) {
+                activeParticles.splice(i, 1);
+                continue;
+              }
+
+              confettiCtx.save();
+              confettiCtx.globalAlpha = Math.max(0, p.alpha);
+              confettiCtx.translate(p.x, p.y);
+              confettiCtx.rotate(p.rotation);
+              confettiCtx.fillStyle = p.color;
+              confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+              confettiCtx.restore();
+            } else if (p.kind === 'spark') {
+              p.prevX = p.x;
+              p.prevY = p.y;
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vx *= p.drag;
+              p.vy = p.vy * p.drag + p.gravity;
+              p.alpha -= p.decay;
+
+              if (p.alpha <= 0) {
+                activeParticles.splice(i, 1);
+                continue;
+              }
+
+              confettiCtx.save();
+              confettiCtx.globalAlpha = Math.max(0, p.alpha);
+              confettiCtx.strokeStyle = p.color;
+              confettiCtx.lineWidth = p.size;
+              confettiCtx.lineCap = 'round';
+              confettiCtx.beginPath();
+              confettiCtx.moveTo(p.prevX, p.prevY);
+              confettiCtx.lineTo(p.x, p.y);
+              confettiCtx.stroke();
+              confettiCtx.restore();
+            } else if (p.kind === 'emoji') {
+              p.wobblePhase += p.wobbleSpeed;
+              p.x += p.vx + Math.sin(p.wobblePhase) * 1.1;
+              p.y += p.vy;
+              p.vy += p.gravity;
+              p.rotation += p.vRot;
+              p.alpha -= p.decay;
+
+              const outOfBounds =
+                (p.vy > 0 && p.y > el.confettiCanvas.height + 50) ||
+                (p.vy < 0 && p.y < -60);
+
+              if (outOfBounds || p.alpha <= 0) {
+                activeParticles.splice(i, 1);
+                continue;
+              }
+
+              confettiCtx.save();
+              confettiCtx.globalAlpha = Math.max(0, p.alpha);
+              confettiCtx.translate(p.x, p.y);
+              confettiCtx.rotate(p.rotation);
+              confettiCtx.font = `${Math.round(p.size)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+              confettiCtx.textAlign = 'center';
+              confettiCtx.textBaseline = 'middle';
+              confettiCtx.fillText(p.emoji, 0, 0);
+              confettiCtx.restore();
+            }
+          }
+
+          if (activeParticles.length > 0) {
+            confettiAnimId = requestAnimationFrame(animateEffects);
+          } else {
+            confettiCtx.clearRect(0, 0, el.confettiCanvas.width, el.confettiCanvas.height);
+            confettiAnimId = null;
+          }
+        }
+
+        confettiAnimId = requestAnimationFrame(animateEffects);
+      }
+
+      function triggerSelectedAnimation(context = { isEliminated: false, isChampion: false }) {
+        if (!el.confettiCanvas || !confettiCtx) return;
+        resizeConfettiCanvas();
+        clearScheduledEffects();
+
+        let mode = state.animPreset || 'auto';
+        if (mode === 'auto') {
+          if (context.isChampion) {
+            mode = 'fireworks';
+          } else if (context.isEliminated) {
+            mode = 'sad';
+          } else {
+            mode = 'fireworks';
+          }
+        }
+
+        if (mode === 'none') {
+          activeParticles = [];
+          confettiCtx.clearRect(0, 0, el.confettiCanvas.width, el.confettiCanvas.height);
+          return;
+        }
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        if (mode === 'fireworks') {
+          const bursts = [
+            { x: w * 0.25, y: h * 0.3, delay: 0 },
+            { x: w * 0.75, y: h * 0.28, delay: 220 },
+            { x: w * 0.5, y: h * 0.22, delay: 480 },
+            { x: w * 0.32, y: h * 0.42, delay: 820 },
+            { x: w * 0.68, y: h * 0.4, delay: 1120 },
+            { x: w * 0.5, y: h * 0.3, delay: 1480 }
+          ];
+          bursts.forEach(b => {
+            const tId = setTimeout(() => {
+              spawnFireworkBurst(b.x, b.y);
+              if (!confettiAnimId) startParticleLoop();
+            }, b.delay);
+            effectTimers.push(tId);
+          });
+        } else if (mode === 'sad') {
+          flashRedVignette();
+          spawnEmojiRain(['😢', '😭', '💀', '💔', '🥀', '😵'], 44, 'fall');
+          startParticleLoop();
+        } else if (mode === 'money') {
+          spawnEmojiRain(['💰', '💵', '🪙', '✨', '💎', '🤑'], 46, 'fall');
+          startParticleLoop();
+        } else if (mode === 'hearts') {
+          spawnEmojiRain(['💖', '⭐', '🌟', '💫', '🥳', '✨'], 44, 'float');
+          startParticleLoop();
+        } else {
+          // Classic Confetti
+          spawnConfettiBurst();
+          startParticleLoop();
+        }
+      }
+
+      /* =======================================================================
+         7. HIGH-DPI WHEEL CANVAS RENDERING & PHYSICS
+         ======================================================================= */
+      function getActivePalette() {
+        return PALETTES.find(p => p.id === state.paletteId) || PALETTES[0];
+      }
+
+      function resizeWheelCanvas() {
+        if (!el.wheelCanvas) return;
+        const rect = el.wheelCanvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        el.wheelCanvas.width = Math.round(rect.width * dpr);
+        el.wheelCanvas.height = Math.round(rect.height * dpr);
+        drawWheel();
+      }
+
+      function getSliceColor(index, total, colors) {
+        let color = colors[index % colors.length];
+        // Avoid adjacent identical colors when total % colors.length === 1
+        if (index === total - 1 && total > 1 && total % colors.length === 1) {
+          color = colors[1 % colors.length];
+        }
+        return color;
+      }
+
+      function drawWheel() {
+        if (!el.wheelCanvas || !wheelCtx) return;
+        const width = el.wheelCanvas.width;
+        const height = el.wheelCanvas.height;
+        if (width === 0 || height === 0) return;
+
+        const cx = width / 2;
+        const cy = height / 2;
+        const outerRadius = Math.min(cx, cy) * 0.91;
+        const rimWidth = Math.max(10, outerRadius * 0.045);
+        const wheelRadius = outerRadius - rimWidth;
+
+        wheelCtx.clearRect(0, 0, width, height);
+
+        const entries = state.names;
+        const count = entries.length;
+        const palette = getActivePalette();
+
+        // Outer metallic bezel
+        wheelCtx.save();
+        wheelCtx.beginPath();
+        wheelCtx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
+        const bezelGrad = wheelCtx.createLinearGradient(0, cy - outerRadius, 0, cy + outerRadius);
+        bezelGrad.addColorStop(0, '#fbbf24');
+        bezelGrad.addColorStop(0.5, '#b45309');
+        bezelGrad.addColorStop(1, '#fbbf24');
+        wheelCtx.fillStyle = bezelGrad;
+        wheelCtx.fill();
+        wheelCtx.restore();
+
+        if (count === 0) {
+          // Empty Wheel State
+          wheelCtx.save();
+          wheelCtx.beginPath();
+          wheelCtx.arc(cx, cy, wheelRadius, 0, Math.PI * 2);
+          wheelCtx.fillStyle = '#0f172a';
+          wheelCtx.fill();
+
+          wheelCtx.fillStyle = '#94a3b8';
+          wheelCtx.font = `700 ${Math.round(wheelRadius * 0.08)}px sans-serif`;
+          wheelCtx.textAlign = 'center';
+          wheelCtx.textBaseline = 'middle';
+          wheelCtx.fillText('Add names to spin!', cx, cy - wheelRadius * 0.34);
+          wheelCtx.restore();
+        } else {
+          const arcAngle = (Math.PI * 2) / count;
+
+          // Draw Slices
+          for (let i = 0; i < count; i++) {
+            const startAngle = currentRotation + i * arcAngle;
+            const endAngle = startAngle + arcAngle;
+
+            wheelCtx.save();
+            wheelCtx.beginPath();
+            wheelCtx.moveTo(cx, cy);
+            wheelCtx.arc(cx, cy, wheelRadius, startAngle, endAngle);
+            wheelCtx.closePath();
+
+            wheelCtx.fillStyle = getSliceColor(i, count, palette.colors);
+            wheelCtx.fill();
+
+            if (count > 1) {
+              wheelCtx.lineWidth = Math.max(1.5, wheelRadius * 0.008);
+              wheelCtx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+              wheelCtx.stroke();
+            }
+
+            // Draw Slice Text
+            const midAngle = startAngle + arcAngle / 2;
+            wheelCtx.translate(cx, cy);
+            wheelCtx.rotate(midAngle);
+
+            const innerClearance = wheelRadius * 0.27;
+            const outerClearance = wheelRadius * 0.91;
+            const availableWidth = outerClearance - innerClearance;
+
+            // Dynamic font size based on slice count and radius
+            let fontSize = Math.min(
+              wheelRadius * 0.092,
+              (arcAngle * wheelRadius * 0.56)
+            );
+            fontSize = Math.max(10, Math.min(fontSize, wheelRadius * 0.11));
+
+            wheelCtx.font = `800 ${Math.round(fontSize)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+            wheelCtx.fillStyle = '#ffffff';
+            wheelCtx.textAlign = 'right';
+            wheelCtx.textBaseline = 'middle';
+            wheelCtx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+            wheelCtx.shadowBlur = 4;
+            wheelCtx.shadowOffsetX = 0;
+            wheelCtx.shadowOffsetY = 1;
+
+            let label = entries[i];
+            while (label.length > 2 && wheelCtx.measureText(label).width > availableWidth) {
+              label = label.slice(0, -1);
+            }
+            if (label !== entries[i]) {
+              label = label.slice(0, Math.max(1, label.length - 1)) + '…';
+            }
+
+            wheelCtx.fillText(label, outerClearance, 0);
+            wheelCtx.restore();
+          }
+
+          // Inner subtle radial shadow for depth
+          wheelCtx.save();
+          const innerShadow = wheelCtx.createRadialGradient(cx, cy, wheelRadius * 0.2, cx, cy, wheelRadius);
+          innerShadow.addColorStop(0, 'rgba(0,0,0,0.28)');
+          innerShadow.addColorStop(0.75, 'rgba(0,0,0,0)');
+          innerShadow.addColorStop(1, 'rgba(0,0,0,0.22)');
+          wheelCtx.beginPath();
+          wheelCtx.arc(cx, cy, wheelRadius, 0, Math.PI * 2);
+          wheelCtx.fillStyle = innerShadow;
+          wheelCtx.fill();
+          wheelCtx.restore();
+
+          // Outer Rim Pegs (at each slice boundary)
+          const pegCount = Math.min(count, 48);
+          const pegStep = (Math.PI * 2) / pegCount;
+          const pegRadius = Math.max(3, rimWidth * 0.28);
+          const pegOrbit = wheelRadius + rimWidth * 0.5;
+
+          for (let p = 0; p < pegCount; p++) {
+            const pAngle = currentRotation + p * pegStep;
+            const px = cx + Math.cos(pAngle) * pegOrbit;
+            const py = cy + Math.sin(pAngle) * pegOrbit;
+
+            wheelCtx.save();
+            wheelCtx.beginPath();
+            wheelCtx.arc(px, py, pegRadius, 0, Math.PI * 2);
+            wheelCtx.fillStyle = '#ffffff';
+            wheelCtx.shadowColor = 'rgba(0,0,0,0.6)';
+            wheelCtx.shadowBlur = 3;
+            wheelCtx.fill();
+            wheelCtx.restore();
+          }
+        }
+
+        // Top-Center Physical Pointer Flapper (12 o'clock = -PI/2)
+        drawTopPointer(cx, cy - outerRadius, outerRadius);
+      }
+
+      function drawTopPointer(tipBaseX, topEdgeY, outerRadius) {
+        if (!wheelCtx) return;
+        const pointerW = Math.max(22, outerRadius * 0.13);
+        const pointerH = Math.max(32, outerRadius * 0.18);
+
+        wheelCtx.save();
+        wheelCtx.translate(tipBaseX, topEdgeY - pointerH * 0.18);
+        wheelCtx.rotate(flapperAngle);
+
+        wheelCtx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+        wheelCtx.shadowBlur = 8;
+        wheelCtx.shadowOffsetY = 3;
+
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(-pointerW / 2, 0);
+        wheelCtx.lineTo(pointerW / 2, 0);
+        wheelCtx.lineTo(0, pointerH);
+        wheelCtx.closePath();
+
+        const pGrad = wheelCtx.createLinearGradient(0, 0, 0, pointerH);
+        pGrad.addColorStop(0, '#ffffff');
+        pGrad.addColorStop(0.55, '#f43f5e');
+        pGrad.addColorStop(1, '#be123c');
+        wheelCtx.fillStyle = pGrad;
+        wheelCtx.fill();
+
+        wheelCtx.lineWidth = 2;
+        wheelCtx.strokeStyle = '#ffffff';
+        wheelCtx.stroke();
+
+        // Pointer pivot cap
+        wheelCtx.beginPath();
+        wheelCtx.arc(0, pointerH * 0.16, pointerW * 0.18, 0, Math.PI * 2);
+        wheelCtx.fillStyle = '#fbbf24';
+        wheelCtx.fill();
+        wheelCtx.restore();
+      }
+
+      function getWinningIndexAtPointer(rotationRad, count) {
+        if (count <= 0) return -1;
+        const twoPi = Math.PI * 2;
+        const arcAngle = twoPi / count;
+        // Top pointer is at -PI/2 (which equals 1.5 * PI)
+        const pointerAngle = (Math.PI * 1.5 - (rotationRad % twoPi) + twoPi * 2) % twoPi;
+        return Math.floor(pointerAngle / arcAngle) % count;
+      }
+
+      function spinWheel() {
+        if (isSpinning) return;
+        if (state.names.length === 0) {
+          showToast('Please add at least 1 name first!');
+          return;
+        }
+
+        ensureAudioContext();
+        isSpinning = true;
+        updateSpinControlsState();
+
+        const count = state.names.length;
+        const startRotation = currentRotation;
+        const extraSpins = 6 + Math.floor(Math.random() * 4); // 6 to 9 full rotations
+        const randomOffset = Math.random() * Math.PI * 2;
+        const targetRotation = startRotation + extraSpins * Math.PI * 2 + randomOffset;
+        const durationMs = (state.spinDuration || 5.0) * 1000;
+        const startTime = performance.now();
+
+        lastTickIndex = getWinningIndexAtPointer(startRotation, count);
+
+        function step(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(elapsed / durationMs, 1);
+
+          // Smooth quintic ease-out deceleration
+          const easeOut = 1 - Math.pow(1 - progress, 4.2);
+          const prevRotation = currentRotation;
+          currentRotation = startRotation + (targetRotation - startRotation) * easeOut;
+
+          const angularVel = Math.abs(currentRotation - prevRotation);
+          const currentIndex = getWinningIndexAtPointer(currentRotation, count);
+
+          if (currentIndex !== lastTickIndex) {
+            lastTickIndex = currentIndex;
+            // Deflect top flapper physically when peg passes
+            flapperAngle = -Math.min(0.45, 0.18 + angularVel * 1.8);
+            playTickSound(Math.min(1.5, angularVel * 12));
+          } else {
+            // Spring flapper smoothly back to vertical
+            flapperAngle *= 0.82;
+          }
+
+          drawWheel();
+
+          if (progress < 1) {
+            requestAnimationFrame(step);
+          } else {
+            flapperAngle = 0;
+            currentRotation = targetRotation % (Math.PI * 2);
+            drawWheel();
+            isSpinning = false;
+            updateSpinControlsState();
+            handleSpinComplete();
+          }
+        }
+
+        requestAnimationFrame(step);
+      }
+
+      function handleSpinComplete() {
+        const count = state.names.length;
+        if (count === 0) return;
+
+        const winIdx = getWinningIndexAtPointer(currentRotation, count);
+        const winnerName = state.names[winIdx];
+        activeWinnerName = winnerName;
+        activeWinnerIndex = winIdx;
+
+        const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        if (state.lastManStanding) {
+          // Automatically remove winner in Last Man Standing mode
+          state.names.splice(winIdx, 1);
+          state.history.unshift({
+            name: winnerName,
+            time: timestamp,
+            removed: true
+          });
+          const isChampion = state.names.length === 1;
+          playSelectedPickSound({ isEliminated: true, isChampion });
+          triggerSelectedAnimation({ isEliminated: true, isChampion });
+
+          syncTextareaFromState();
+          saveState();
+          refreshAllUI();
+          drawWheel();
+          openWinnerModal(winnerName, true);
+        } else {
+          state.history.unshift({
+            name: winnerName,
+            time: timestamp,
+            removed: false
+          });
+          playSelectedPickSound({ isEliminated: false, isChampion: false });
+          triggerSelectedAnimation({ isEliminated: false, isChampion: false });
+
+          saveState();
+          refreshAllUI();
+          openWinnerModal(winnerName, false);
+        }
+      }
+
+      /* =======================================================================
+         8. WINNER MODAL & CONFIRMATION DIALOG
+         ======================================================================= */
+      function openWinnerModal(winnerName, autoRemoved) {
+        if (!el.winnerModal) return;
+        el.modalWinnerName.textContent = winnerName;
+        el.modalActions.innerHTML = '';
+
+        const remaining = state.names.length;
+
+        if (autoRemoved) {
+          el.modalBadge.textContent = '⚔️ Eliminated / Picked';
+          if (remaining === 1) {
+            el.modalSubtitle.textContent = `${winnerName} was removed! Only 1 survivor remains: ${state.names[0]} is the Grand Champion!`;
+          } else if (remaining === 0) {
+            el.modalSubtitle.textContent = `${winnerName} was the final entry on the wheel!`;
+          } else {
+            el.modalSubtitle.textContent = `Removed from the wheel. ${remaining} ${remaining === 1 ? 'name' : 'names'} remaining.`;
+          }
+
+          const continueBtn = document.createElement('button');
+          continueBtn.type = 'button';
+          continueBtn.className = 'modal-btn primary';
+          continueBtn.textContent = remaining === 1 ? 'Crown Champion 🏆' : 'Continue Spin';
+          continueBtn.addEventListener('click', closeWinnerModal);
+          el.modalActions.appendChild(continueBtn);
+        } else {
+          el.modalBadge.textContent = '🎉 Selected Winner 🎉';
+          el.modalSubtitle.textContent = `Congratulations to ${winnerName}!`;
+
+          const keepBtn = document.createElement('button');
+          keepBtn.type = 'button';
+          keepBtn.className = 'modal-btn secondary';
+          keepBtn.textContent = 'Keep & Continue';
+          keepBtn.addEventListener('click', closeWinnerModal);
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'modal-btn danger';
+          removeBtn.textContent = 'Remove Winner';
+          removeBtn.addEventListener('click', () => {
+            if (activeWinnerIndex >= 0 && state.names[activeWinnerIndex] === activeWinnerName) {
+              state.names.splice(activeWinnerIndex, 1);
+            } else {
+              const fallbackIdx = state.names.indexOf(activeWinnerName);
+              if (fallbackIdx !== -1) state.names.splice(fallbackIdx, 1);
+            }
+            if (state.history.length > 0 && state.history[0].name === activeWinnerName) {
+              state.history[0].removed = true;
+            }
+            syncTextareaFromState();
+            saveState();
+            refreshAllUI();
+            drawWheel();
+            closeWinnerModal();
+            showToast(`Removed "${activeWinnerName}" from wheel`);
+          });
+
+          el.modalActions.appendChild(keepBtn);
+          el.modalActions.appendChild(removeBtn);
+        }
+
+        el.winnerModal.classList.remove('hidden');
+      }
+
+      function closeWinnerModal() {
+        if (el.winnerModal) {
+          el.winnerModal.classList.add('hidden');
+        }
+      }
+
+      let pendingConfirmCallback = null;
+
+      function showConfirmDialog(title, message, onConfirm) {
+        if (!el.confirmModal) return;
+        el.confirmTitle.textContent = title;
+        el.confirmMessage.textContent = message;
+        pendingConfirmCallback = onConfirm;
+        el.confirmModal.classList.remove('hidden');
+      }
+
+      function closeConfirmDialog() {
+        if (el.confirmModal) {
+          el.confirmModal.classList.add('hidden');
+        }
+        pendingConfirmCallback = null;
+      }
+
+      function openHelpModal() {
+        if (el.helpModal) {
+          el.helpModal.classList.remove('hidden');
+        }
+      }
+
+      function closeHelpModal() {
+        if (el.helpModal) {
+          el.helpModal.classList.add('hidden');
+        }
+      }
+
+      function openExportModal() {
+        if (el.exportModal) {
+          el.exportModal.classList.remove('hidden');
+        }
+      }
+
+      function closeExportModal() {
+        if (el.exportModal) {
+          el.exportModal.classList.add('hidden');
+        }
+      }
+
+      /* =======================================================================
+         8B. OFFLINE HTML EXPORT, PWA MANIFEST & ANDROID APK BUILDER HELPERS
+         ======================================================================= */
+      let deferredInstallPrompt = null;
+
+      function setupPwaSupport() {
+        try {
+          // 1. Dynamically attach Web App Manifest so Android Chrome & Desktop Edge/Chrome recognize installability
+          const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fbbf24"/><stop offset="50%" stop-color="#f97316"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><circle cx="256" cy="256" r="176" fill="none" stroke="#ffffff" stroke-width="28"/><circle cx="256" cy="256" r="42" fill="#ffffff"/><line x1="256" y1="80" x2="256" y2="214" stroke="#ffffff" stroke-width="22"/><line x1="256" y1="298" x2="256" y2="432" stroke="#ffffff" stroke-width="22"/><line x1="80" y1="256" x2="214" y2="256" stroke="#ffffff" stroke-width="22"/><line x1="298" y1="256" x2="432" y2="256" stroke="#ffffff" stroke-width="22"/></svg>`;
+          const iconDataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+          const manifestObj = {
+            name: state.title || 'Giveaway Wheel Spinner',
+            short_name: 'Wheel Spinner',
+            description: 'Offline Giveaway Name Wheel Spinner — Owned By GreyhoundPicking',
+            start_url: './',
+            display: 'standalone',
+            orientation: 'any',
+            background_color: '#060913',
+            theme_color: '#060913',
+            icons: [
+              { src: iconDataUri, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+              { src: iconDataUri, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+            ]
+          };
+
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const manifestUrl = URL.createObjectURL(manifestBlob);
+          const linkEl = document.createElement('link');
+          linkEl.rel = 'manifest';
+          linkEl.href = manifestUrl;
+          document.head.appendChild(linkEl);
+
+          // 2. Capture native browser install prompt when fired
+          window.addEventListener('beforeinstallprompt', e => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            if (el.triggerPwaInstallBtn) {
+              el.triggerPwaInstallBtn.textContent = '📲 Install App Now (Ready!)';
+              el.triggerPwaInstallBtn.classList.add('btn-accent');
+            }
+          });
+        } catch (err) {
+          // Graceful fallback in sandboxed iframes
+        }
+      }
+
+      function generatePortableHtmlContent() {
+        // Clone the live DOM and bake the current user state directly into the file
+        // so custom names, backgrounds, spin button logos, and settings travel offline!
+        const docClone = document.documentElement.cloneNode(true);
+
+        // Reset modal visibility & transient overlays in exported copy
+        ['winnerModal', 'confirmModal', 'helpModal', 'exportModal'].forEach(id => {
+          const modalNode = docClone.querySelector('#' + id);
+          if (modalNode) modalNode.classList.add('hidden');
+        });
+        const toastNode = docClone.querySelector('#toastContainer');
+        if (toastNode) toastNode.innerHTML = '';
+
+        // Inject baked state bootstrap script right before closing </head>
+        const bakedPayload = JSON.stringify(state).replace(/<\/script>/gi, '<\\/script>');
+        const seedScript = document.createElement('script');
+        seedScript.textContent = `window.__BAKED_WHEEL_STATE__ = ${bakedPayload};`;
+        const headNode = docClone.querySelector('head');
+        if (headNode) {
+          headNode.appendChild(seedScript);
+        }
+
+        return '<!DOCTYPE html>\n' + docClone.outerHTML;
+      }
+
+      function triggerFileDownload(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 200);
+      }
+
+      function downloadPortableOfflineHtml() {
+        try {
+          const safeSlug = (state.title || 'giveaway-wheel-spinner')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '') || 'giveaway-wheel-spinner';
+          const htmlSource = generatePortableHtmlContent();
+          triggerFileDownload(`${safeSlug}-offline.html`, htmlSource, 'text/html;charset=utf-8');
+          showToast('Downloaded portable offline HTML file!');
+        } catch (err) {
+          showToast('Could not generate offline file.');
+        }
+      }
+
+      function downloadAndroidApkBuilderKit() {
+        const buildScript = `#!/usr/bin/env bash
+# ==============================================================================
+# Android APK Build Script for Giveaway Wheel Spinner (Owned By GreyhoundPicking)
+# Prerequisites: Node.js (v18+) and Android Studio / Android SDK installed
+# ==============================================================================
+set -e
+
+mkdir -p giveaway-wheel-apk/www
+cp index.html giveaway-wheel-apk/www/index.html
+cd giveaway-wheel-apk
+
+npm init -y
+npm install @capacitor/core @capacitor/cli @capacitor/android
+npx cap init "Giveaway Wheel Spinner" "com.greyhoundpicking.wheelspinner" --web-dir=www
+npx cap add android
+npx cap sync android
+
+echo "Building debug APK via Gradle..."
+cd android
+./gradlew assembleDebug
+
+echo "DONE! Your installable Android APK is located at:"
+echo "giveaway-wheel-apk/android/app/build/outputs/apk/debug/app-debug.apk"
+`;
+        triggerFileDownload('build-android-apk.sh', buildScript, 'text/plain;charset=utf-8');
+        showToast('Downloaded build-android-apk.sh! Place alongside your downloaded HTML renamed to index.html.');
+      }
+
+      function copyApkCommandsToClipboard() {
+        const cmds = [
+          'mkdir -p giveaway-wheel-apk/www && cp giveaway-wheel-spinner-offline.html giveaway-wheel-apk/www/index.html',
+          'cd giveaway-wheel-apk && npm init -y && npm install @capacitor/core @capacitor/cli @capacitor/android',
+          'npx cap init "Giveaway Wheel Spinner" "com.greyhoundpicking.wheelspinner" --web-dir=www',
+          'npx cap add android && npx cap sync android && cd android && ./gradlew assembleDebug'
+        ].join(' && ');
+
+        const tempArea = document.createElement('textarea');
+        tempArea.value = cmds;
+        tempArea.style.position = 'fixed';
+        tempArea.style.opacity = '0';
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        try {
+          document.execCommand('copy');
+          showToast('Capacitor Android APK build commands copied to clipboard!');
+        } catch (err) {
+          showToast('Could not copy commands.');
+        }
+        document.body.removeChild(tempArea);
+      }
+
+      /* =======================================================================
+         9. UI SYNCHRONIZATION & CUSTOMIZATION RENDERING
+         ======================================================================= */
+      function syncTextareaFromState() {
+        if (el.namesTextarea) {
+          el.namesTextarea.value = state.names.join('\n');
+        }
+      }
+
+      function updateSpinControlsState() {
+        const disabled = isSpinning || state.names.length === 0;
+        if (el.mainSpinBtn) el.mainSpinBtn.disabled = disabled;
+        if (el.hubSpinBtn) el.hubSpinBtn.disabled = disabled;
+        if (el.mainSpinBtnLabel) {
+          el.mainSpinBtnLabel.textContent = isSpinning ? 'SPINNING...' : 'SPIN THE WHEEL';
+        }
+      }
+
+      function refreshAllUI() {
+        const count = state.names.length;
+
+        if (el.appHeaderTitle) el.appHeaderTitle.textContent = state.title || 'Giveaway Spinner';
+        if (el.headerCountBadge) el.headerCountBadge.textContent = count;
+        if (el.tabEntriesCount) el.tabEntriesCount.textContent = count;
+        if (el.liveCounterLabel) {
+          el.liveCounterLabel.textContent = `${count} ${count === 1 ? 'entry' : 'entries'}`;
+        }
+        if (el.tabHistoryCount) el.tabHistoryCount.textContent = state.history.length;
+
+        // Last Man Standing Badges & Champion Banner
+        if (el.lmsToggle) el.lmsToggle.checked = Boolean(state.lastManStanding);
+        if (el.headerModeBadge) {
+          el.headerModeBadge.classList.toggle('hidden', !state.lastManStanding);
+        }
+
+        if (el.championBanner && el.championNameDisplay) {
+          if (state.lastManStanding && count === 1 && state.history.length > 0) {
+            el.championNameDisplay.textContent = state.names[0];
+            el.championBanner.classList.remove('hidden');
+          } else {
+            el.championBanner.classList.add('hidden');
+          }
+        }
+
+        // Sound Indicator
+        if (el.soundStatusIcon && el.soundStatusLabel) {
+          el.soundStatusIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+          el.soundStatusLabel.textContent = state.soundEnabled ? 'Sound On' : 'Muted';
+        }
+
+        // Eliminated Restore Banner
+        const eliminatedCount = state.history.filter(h => h.removed).length;
+        if (el.restoreBanner && el.eliminatedInlineCount) {
+          if (eliminatedCount > 0) {
+            el.eliminatedInlineCount.textContent = eliminatedCount;
+            el.restoreBanner.classList.remove('hidden');
+          } else {
+            el.restoreBanner.classList.add('hidden');
+          }
+        }
+
+        updateSpinControlsState();
+        renderHistoryList();
+      }
+
+      function applyBackgroundSettings() {
+        if (!el.bgLayer || !el.bgOverlay) return;
+
+        if (state.bgType === 'custom' && state.customBgUrl) {
+          el.bgLayer.style.backgroundImage = `url("${state.customBgUrl.replace(/"/g, '\\"')}")`;
+        } else {
+          const preset = BG_PRESETS.find(b => b.id === state.bgPresetId) || BG_PRESETS[0];
+          el.bgLayer.style.backgroundImage = preset.css;
+        }
+
+        const dimAlpha = Math.max(0, Math.min(85, Number(state.bgDim) || 0)) / 100;
+        const blurPx = Math.max(0, Math.min(16, Number(state.bgBlur) || 0));
+
+        el.bgOverlay.style.backgroundColor = `rgba(2, 6, 23, ${dimAlpha})`;
+        el.bgOverlay.style.backdropFilter = `blur(${blurPx}px)`;
+        el.bgOverlay.style.webkitBackdropFilter = `blur(${blurPx}px)`;
+
+        if (el.dimSlider) el.dimSlider.value = state.bgDim;
+        if (el.dimValueLabel) el.dimValueLabel.textContent = `${state.bgDim}%`;
+        if (el.blurSlider) el.blurSlider.value = state.bgBlur;
+        if (el.blurValueLabel) el.blurValueLabel.textContent = `${state.bgBlur}px`;
+      }
+
+      function applyHubImageSettings() {
+        if (!el.hubCustomImg || !el.hubText) return;
+        el.hubText.textContent = state.hubText || 'SPIN';
+
+        const hasCustomImg = Boolean(state.hubImgUrl && state.hubImgUrl.trim());
+        const scaleVal = Number(state.hubImgScale) || 100;
+
+        if (hasCustomImg) {
+          if (el.hubCustomImg.getAttribute('src') !== state.hubImgUrl) {
+            el.hubCustomImg.src = state.hubImgUrl;
+          }
+          el.hubCustomImg.style.transform = `scale(${scaleVal / 100})`;
+          el.hubCustomImg.classList.remove('hidden');
+          if (el.hubImgControls) el.hubImgControls.classList.remove('hidden');
+          if (el.resetHubImgBtn) el.resetHubImgBtn.classList.remove('hidden');
+
+          if (state.hubShowTextWithImg) {
+            el.hubText.classList.remove('hidden');
+            if (el.hubImgOverlay) el.hubImgOverlay.classList.remove('hidden');
+          } else {
+            el.hubText.classList.add('hidden');
+            if (el.hubImgOverlay) el.hubImgOverlay.classList.add('hidden');
+          }
+        } else {
+          el.hubCustomImg.classList.add('hidden');
+          el.hubCustomImg.removeAttribute('src');
+          if (el.hubImgOverlay) el.hubImgOverlay.classList.add('hidden');
+          el.hubText.classList.remove('hidden');
+          if (el.hubImgControls) el.hubImgControls.classList.add('hidden');
+          if (el.resetHubImgBtn) el.resetHubImgBtn.classList.add('hidden');
+        }
+
+        if (el.hubScaleSlider) el.hubScaleSlider.value = scaleVal;
+        if (el.hubScaleValueLabel) el.hubScaleValueLabel.textContent = `${scaleVal}%`;
+        if (el.hubShowTextToggle) el.hubShowTextToggle.checked = Boolean(state.hubShowTextWithImg);
+      }
+
+      function renderCustomizationControls() {
+        // Color Palettes
+        if (el.paletteGrid) {
+          el.paletteGrid.innerHTML = PALETTES.map(p => {
+            const active = p.id === state.paletteId ? 'active' : '';
+            const dots = p.colors.slice(0, 5).map(c => `<span class="swatch-dot" style="background:${c};"></span>`).join('');
+            return `
+              <button type="button" class="palette-card ${active}" data-palette-id="${p.id}">
+                <div class="swatches">${dots}</div>
+                <div class="palette-name">${p.name}</div>
+              </button>
+            `;
+          }).join('');
+
+          el.paletteGrid.querySelectorAll('.palette-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.paletteId = btn.getAttribute('data-palette-id');
+              saveState();
+              renderCustomizationControls();
+              drawWheel();
+            });
+          });
+        }
+
+        // Background Presets
+        if (el.bgPresetGrid) {
+          el.bgPresetGrid.innerHTML = BG_PRESETS.map(bg => {
+            const active = state.bgType === 'preset' && state.bgPresetId === bg.id ? 'active' : '';
+            return `
+              <button type="button" class="bg-preset-btn ${active}" data-bg-id="${bg.id}" style="background-image:${bg.css};">
+                <span class="bg-preset-tag">${bg.label}</span>
+              </button>
+            `;
+          }).join('');
+
+          el.bgPresetGrid.querySelectorAll('.bg-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.bgType = 'preset';
+              state.bgPresetId = btn.getAttribute('data-bg-id');
+              saveState();
+              applyBackgroundSettings();
+              renderCustomizationControls();
+            });
+          });
+        }
+
+        if (el.titleInput) el.titleInput.value = state.title || '';
+        if (el.hubTextInput) el.hubTextInput.value = state.hubText || '';
+        if (el.bgUrlInput) {
+          el.bgUrlInput.value = state.customBgUrl && !state.customBgUrl.startsWith('data:') ? state.customBgUrl : '';
+        }
+        if (el.hubUrlInput) {
+          el.hubUrlInput.value = state.hubImgUrl && !state.hubImgUrl.startsWith('data:') ? state.hubImgUrl : '';
+        }
+        if (el.durationSlider) el.durationSlider.value = state.spinDuration;
+        if (el.durationValueLabel) el.durationValueLabel.textContent = `${Number(state.spinDuration).toFixed(1)} sec`;
+
+        if (el.soundPresetSelect) {
+          el.soundPresetSelect.value = state.soundPreset || 'auto';
+        }
+        if (el.animPresetSelect) {
+          el.animPresetSelect.value = state.animPreset || 'auto';
+        }
+        if (el.customAudioBadge) {
+          el.customAudioBadge.classList.toggle('hidden', !customAudioObjectUrl);
+        }
+        if (el.clearCustomSoundBtn) {
+          el.clearCustomSoundBtn.classList.toggle('hidden', !customAudioObjectUrl);
+        }
+      }
+
+      function renderHistoryList() {
+        if (!el.historyListContainer) return;
+
+        if (state.history.length === 0) {
+          el.historyListContainer.innerHTML = `
+            <div class="history-empty">
+              No spins recorded yet. Spin the wheel to see picked or eliminated winners here!
+            </div>
+          `;
+          return;
+        }
+
+        const totalRounds = state.history.length;
+        el.historyListContainer.innerHTML = state.history.map((item, idx) => {
+          const roundNum = totalRounds - idx;
+          const safeName = escapeHtml(item.name);
+          const statusHtml = item.removed
+            ? '<span class="status-eliminated">Eliminated</span>'
+            : '<span class="status-kept">Kept on wheel</span>';
+
+          const restoreBtnHtml = item.removed
+            ? `<button type="button" class="chip-btn" data-restore-idx="${idx}">Restore</button>`
+            : '';
+
+          return `
+            <div class="history-item">
+              <div class="history-left">
+                <span class="round-badge">#${roundNum}</span>
+                <div style="min-width:0;">
+                  <div class="history-name">${safeName}</div>
+                  <div class="history-meta">${item.time} • ${statusHtml}</div>
+                </div>
+              </div>
+              ${restoreBtnHtml}
+            </div>
+          `;
+        }).join('');
+
+        el.historyListContainer.querySelectorAll('[data-restore-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-restore-idx'), 10);
+            const entry = state.history[idx];
+            if (!entry) return;
+            state.names.push(entry.name);
+            entry.removed = false;
+            syncTextareaFromState();
+            saveState();
+            refreshAllUI();
+            drawWheel();
+            showToast(`Restored "${entry.name}" to the wheel`);
+          });
+        });
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      function restoreAllEliminated() {
+        const toRestore = state.history.filter(h => h.removed);
+        if (toRestore.length === 0) {
+          showToast('No eliminated names to restore.');
+          return;
+        }
+        toRestore.reverse().forEach(item => {
+          state.names.push(item.name);
+          item.removed = false;
+        });
+        syncTextareaFromState();
+        saveState();
+        refreshAllUI();
+        drawWheel();
+        showToast(`Restored ${toRestore.length} ${toRestore.length === 1 ? 'name' : 'names'} back to wheel!`);
+      }
+
+      /* =======================================================================
+         10. EVENT LISTENERS
+         ======================================================================= */
+      function bindEvents() {
+        // Spin triggers (Canvas click, Center Hub button, Main Spin button)
+        if (el.wheelCanvas) {
+          el.wheelCanvas.addEventListener('click', spinWheel);
+        }
+        if (el.hubSpinBtn) {
+          el.hubSpinBtn.addEventListener('click', spinWheel);
+        }
+        if (el.mainSpinBtn) {
+          el.mainSpinBtn.addEventListener('click', spinWheel);
+        }
+
+        // Sound Toggle
+        if (el.soundToggleBtn) {
+          el.soundToggleBtn.addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            if (state.soundEnabled) ensureAudioContext();
+            saveState();
+            refreshAllUI();
+          });
+        }
+
+        // Help Modal Toggle
+        if (el.helpBtn) {
+          el.helpBtn.addEventListener('click', openHelpModal);
+        }
+        if (el.helpCloseTopBtn) {
+          el.helpCloseTopBtn.addEventListener('click', closeHelpModal);
+        }
+        if (el.helpCloseBottomBtn) {
+          el.helpCloseBottomBtn.addEventListener('click', closeHelpModal);
+        }
+        if (el.helpModal) {
+          el.helpModal.addEventListener('click', e => {
+            if (e.target === el.helpModal) closeHelpModal();
+          });
+        }
+
+        // Export / Offline Download & Android APK Modal
+        if (el.exportHubBtn) {
+          el.exportHubBtn.addEventListener('click', openExportModal);
+        }
+        if (el.exportCloseTopBtn) {
+          el.exportCloseTopBtn.addEventListener('click', closeExportModal);
+        }
+        if (el.exportCloseBottomBtn) {
+          el.exportCloseBottomBtn.addEventListener('click', closeExportModal);
+        }
+        if (el.exportModal) {
+          el.exportModal.addEventListener('click', e => {
+            if (e.target === el.exportModal) closeExportModal();
+          });
+        }
+        if (el.downloadOfflineHtmlBtn) {
+          el.downloadOfflineHtmlBtn.addEventListener('click', downloadPortableOfflineHtml);
+        }
+        if (el.triggerPwaInstallBtn) {
+          el.triggerPwaInstallBtn.addEventListener('click', async () => {
+            if (deferredInstallPrompt) {
+              deferredInstallPrompt.prompt();
+              const choice = await deferredInstallPrompt.userChoice;
+              if (choice && choice.outcome === 'accepted') {
+                showToast('App installed to your device!');
+              }
+              deferredInstallPrompt = null;
+            } else {
+              showToast('Use your browser menu → "Install App" or "Add to Home Screen"!');
+            }
+          });
+        }
+        if (el.downloadCapacitorBundleBtn) {
+          el.downloadCapacitorBundleBtn.addEventListener('click', downloadAndroidApkBuilderKit);
+        }
+        if (el.copyApkCommandsBtn) {
+          el.copyApkCommandsBtn.addEventListener('click', copyApkCommandsToClipboard);
+        }
+
+        // Fullscreen Toggle
+        if (el.fullscreenBtn) {
+          el.fullscreenBtn.addEventListener('click', () => {
+            try {
+              if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+              } else {
+                document.exitFullscreen().catch(() => {});
+              }
+            } catch (err) {}
+          });
+        }
+
+        // Last Man Standing Toggle
+        if (el.lmsToggle) {
+          el.lmsToggle.addEventListener('change', e => {
+            state.lastManStanding = e.target.checked;
+            saveState();
+            refreshAllUI();
+            showToast(state.lastManStanding ? 'Last Man Standing ON' : 'Last Man Standing OFF');
+          });
+        }
+
+        // Tab Navigation
+        el.tabBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-tab');
+            el.tabBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            Object.keys(el.tabPanels).forEach(key => {
+              if (el.tabPanels[key]) {
+                el.tabPanels[key].classList.toggle('hidden', key !== target);
+              }
+            });
+          });
+        });
+
+        // Quick Add Name Form
+        if (el.quickAddForm && el.quickAddInput) {
+          el.quickAddForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const val = el.quickAddInput.value.trim();
+            if (!val) return;
+            state.names.push(val);
+            el.quickAddInput.value = '';
+            syncTextareaFromState();
+            saveState();
+            refreshAllUI();
+            drawWheel();
+          });
+        }
+
+        // Live Textarea Updates
+        if (el.namesTextarea) {
+          el.namesTextarea.addEventListener('input', () => {
+            const lines = el.namesTextarea.value
+              .split(/\r?\n/)
+              .map(line => line.trim())
+              .filter(line => line.length > 0);
+            state.names = lines;
+            saveState();
+            refreshAllUI();
+            drawWheel();
+          });
+        }
+
+        // Shuffle, Sort, Deduplicate, Clear
+        if (el.shuffleBtn) {
+          el.shuffleBtn.addEventListener('click', () => {
+            for (let i = state.names.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [state.names[i], state.names[j]] = [state.names[j], state.names[i]];
+            }
+            syncTextareaFromState();
+            saveState();
+            drawWheel();
+            showToast('Entries shuffled!');
+          });
+        }
+
+        if (el.sortBtn) {
+          el.sortBtn.addEventListener('click', () => {
+            state.names.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+            syncTextareaFromState();
+            saveState();
+            drawWheel();
+            showToast('Sorted A–Z');
+          });
+        }
+
+        if (el.dedupeBtn) {
+          el.dedupeBtn.addEventListener('click', () => {
+            const seen = new Set();
+            const unique = [];
+            state.names.forEach(name => {
+              const key = name.toLowerCase();
+              if (!seen.has(key)) {
+                seen.add(key);
+                unique.push(name);
+              }
+            });
+            const removedCount = state.names.length - unique.length;
+            state.names = unique;
+            syncTextareaFromState();
+            saveState();
+            refreshAllUI();
+            drawWheel();
+            showToast(removedCount > 0 ? `Removed ${removedCount} duplicate(s)` : 'No duplicates found');
+          });
+        }
+
+        if (el.clearNamesBtn) {
+          el.clearNamesBtn.addEventListener('click', () => {
+            if (state.names.length === 0) return;
+            showConfirmDialog(
+              'Clear All Entries?',
+              'Remove all active names from the wheel?',
+              () => {
+                state.names = [];
+                syncTextareaFromState();
+                saveState();
+                refreshAllUI();
+                drawWheel();
+                showToast('All entries cleared');
+              }
+            );
+          });
+        }
+
+        // Sample Loaders
+        if (el.loadSampleBtn) {
+          el.loadSampleBtn.addEventListener('click', () => {
+            state.names = [...DEFAULT_NAMES];
+            syncTextareaFromState();
+            saveState();
+            refreshAllUI();
+            drawWheel();
+            showToast('Loaded sample participant list');
+          });
+        }
+
+        if (el.loadNumbersBtn) {
+          el.loadNumbersBtn.addEventListener('click', () => {
+            state.names = Array.from({ length: 20 }, (_, i) => `Ticket #${i + 1}`);
+            syncTextareaFromState();
+            saveState();
+            refreshAllUI();
+            drawWheel();
+            showToast('Loaded Ticket #1–#20');
+          });
+        }
+
+        // Restore Eliminated Buttons
+        if (el.restoreAllBtn) el.restoreAllBtn.addEventListener('click', restoreAllEliminated);
+        if (el.restoreAllHistoryBtn) el.restoreAllHistoryBtn.addEventListener('click', restoreAllEliminated);
+
+        if (el.clearHistoryBtn) {
+          el.clearHistoryBtn.addEventListener('click', () => {
+            if (state.history.length === 0) return;
+            state.history = [];
+            saveState();
+            refreshAllUI();
+            showToast('History log cleared');
+          });
+        }
+
+        // Customize Tab Inputs
+        if (el.titleInput) {
+          el.titleInput.addEventListener('input', e => {
+            state.title = e.target.value;
+            saveState();
+            refreshAllUI();
+          });
+        }
+
+        if (el.hubTextInput) {
+          el.hubTextInput.addEventListener('input', e => {
+            state.hubText = e.target.value;
+            saveState();
+            applyHubImageSettings();
+          });
+        }
+
+        if (el.durationSlider) {
+          el.durationSlider.addEventListener('input', e => {
+            state.spinDuration = parseFloat(e.target.value);
+            if (el.durationValueLabel) {
+              el.durationValueLabel.textContent = `${state.spinDuration.toFixed(1)} sec`;
+            }
+            saveState();
+          });
+        }
+
+        // Sound Effect & Animation Customization
+        if (el.soundPresetSelect) {
+          el.soundPresetSelect.addEventListener('change', e => {
+            const val = e.target.value;
+            if (val === 'custom' && !customAudioObjectUrl) {
+              showToast('Upload an audio file first, or select a built-in sound!');
+              el.soundPresetSelect.value = state.soundPreset || 'auto';
+              return;
+            }
+            state.soundPreset = val;
+            saveState();
+            playSelectedPickSound({ isEliminated: state.lastManStanding, isChampion: false });
+          });
+        }
+
+        if (el.testSoundBtn) {
+          el.testSoundBtn.addEventListener('click', () => {
+            if (!state.soundEnabled) {
+              state.soundEnabled = true;
+              saveState();
+              refreshAllUI();
+            }
+            playSelectedPickSound({ isEliminated: state.lastManStanding, isChampion: false });
+          });
+        }
+
+        if (el.soundFileInput) {
+          el.soundFileInput.addEventListener('change', e => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+              if (customAudioObjectUrl) URL.revokeObjectURL(customAudioObjectUrl);
+              customAudioObjectUrl = URL.createObjectURL(file);
+              customAudioFileName = file.name;
+              state.soundPreset = 'custom';
+              saveState();
+              renderCustomizationControls();
+              playSelectedPickSound({ isEliminated: false, isChampion: false });
+              showToast(`Loaded audio: ${file.name}`);
+            } catch (err) {
+              showToast('Could not load audio file.');
+            }
+            e.target.value = '';
+          });
+        }
+
+        if (el.clearCustomSoundBtn) {
+          el.clearCustomSoundBtn.addEventListener('click', () => {
+            if (customAudioObjectUrl) {
+              URL.revokeObjectURL(customAudioObjectUrl);
+              customAudioObjectUrl = '';
+              customAudioFileName = '';
+            }
+            if (state.soundPreset === 'custom') {
+              state.soundPreset = 'auto';
+            }
+            saveState();
+            renderCustomizationControls();
+            showToast('Custom audio cleared');
+          });
+        }
+
+        if (el.animPresetSelect) {
+          el.animPresetSelect.addEventListener('change', e => {
+            state.animPreset = e.target.value;
+            saveState();
+            triggerSelectedAnimation({ isEliminated: state.lastManStanding, isChampion: false });
+          });
+        }
+
+        if (el.testAnimBtn) {
+          el.testAnimBtn.addEventListener('click', () => {
+            triggerSelectedAnimation({ isEliminated: state.lastManStanding, isChampion: false });
+          });
+        }
+
+        // Background Image Upload & URL
+        if (el.bgFileInput) {
+          el.bgFileInput.addEventListener('change', e => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = evt => {
+              state.bgType = 'custom';
+              state.customBgUrl = evt.target.result;
+              saveState();
+              applyBackgroundSettings();
+              renderCustomizationControls();
+              showToast('Custom background image applied!');
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+          });
+        }
+
+        if (el.applyBgUrlBtn && el.bgUrlInput) {
+          el.applyBgUrlBtn.addEventListener('click', () => {
+            const url = el.bgUrlInput.value.trim();
+            if (!url) return;
+            state.bgType = 'custom';
+            state.customBgUrl = url;
+            saveState();
+            applyBackgroundSettings();
+            renderCustomizationControls();
+            showToast('Background image URL set!');
+          });
+        }
+
+        if (el.dimSlider) {
+          el.dimSlider.addEventListener('input', e => {
+            state.bgDim = parseInt(e.target.value, 10);
+            saveState();
+            applyBackgroundSettings();
+          });
+        }
+
+        if (el.blurSlider) {
+          el.blurSlider.addEventListener('input', e => {
+            state.bgBlur = parseInt(e.target.value, 10);
+            saveState();
+            applyBackgroundSettings();
+          });
+        }
+
+        // Center Spin Button Image Upload & URL
+        if (el.hubFileInput) {
+          el.hubFileInput.addEventListener('change', e => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = evt => {
+              state.hubImgUrl = evt.target.result;
+              saveState();
+              applyHubImageSettings();
+              showToast('Center spin button image updated!');
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+          });
+        }
+
+        if (el.applyHubUrlBtn && el.hubUrlInput) {
+          el.applyHubUrlBtn.addEventListener('click', () => {
+            const url = el.hubUrlInput.value.trim();
+            if (!url) return;
+            state.hubImgUrl = url;
+            saveState();
+            applyHubImageSettings();
+            showToast('Center spin button image URL set!');
+          });
+        }
+
+        if (el.hubCustomImg) {
+          el.hubCustomImg.addEventListener('error', () => {
+            if (state.hubImgUrl) {
+              showToast('Could not load spin button image. Reverted to default.');
+              state.hubImgUrl = '';
+              saveState();
+              applyHubImageSettings();
+            }
+          });
+        }
+
+        if (el.hubScaleSlider) {
+          el.hubScaleSlider.addEventListener('input', e => {
+            state.hubImgScale = parseInt(e.target.value, 10);
+            saveState();
+            applyHubImageSettings();
+          });
+        }
+
+        if (el.hubShowTextToggle) {
+          el.hubShowTextToggle.addEventListener('change', e => {
+            state.hubShowTextWithImg = e.target.checked;
+            saveState();
+            applyHubImageSettings();
+          });
+        }
+
+        if (el.resetHubImgBtn) {
+          el.resetHubImgBtn.addEventListener('click', () => {
+            state.hubImgUrl = '';
+            state.hubImgScale = 100;
+            state.hubShowTextWithImg = false;
+            if (el.hubUrlInput) el.hubUrlInput.value = '';
+            saveState();
+            applyHubImageSettings();
+            showToast('Reset center button to default');
+          });
+        }
+
+        // Factory Reset
+        if (el.factoryResetBtn) {
+          el.factoryResetBtn.addEventListener('click', () => {
+            showConfirmDialog(
+              'Reset Everything?',
+              'Restore default names, clear history, and reset background & button settings?',
+              () => {
+                try {
+                  localStorage.removeItem(STORAGE_KEY);
+                } catch (err) {}
+                if (customAudioObjectUrl) {
+                  try { URL.revokeObjectURL(customAudioObjectUrl); } catch (err) {}
+                  customAudioObjectUrl = '';
+                  customAudioFileName = '';
+                }
+                state = getDefaultState();
+                syncTextareaFromState();
+                applyBackgroundSettings();
+                applyHubImageSettings();
+                renderCustomizationControls();
+                refreshAllUI();
+                drawWheel();
+                showToast('All settings & data reset to defaults');
+              }
+            );
+          });
+        }
+
+        // Confirmation Dialog Buttons
+        if (el.confirmCancelBtn) {
+          el.confirmCancelBtn.addEventListener('click', closeConfirmDialog);
+        }
+        if (el.confirmOkBtn) {
+          el.confirmOkBtn.addEventListener('click', () => {
+            const cb = pendingConfirmCallback;
+            closeConfirmDialog();
+            if (typeof cb === 'function') cb();
+          });
+        }
+        if (el.confirmModal) {
+          el.confirmModal.addEventListener('click', e => {
+            if (e.target === el.confirmModal) closeConfirmDialog();
+          });
+        }
+        if (el.winnerModal) {
+          el.winnerModal.addEventListener('click', e => {
+            if (e.target === el.winnerModal) closeWinnerModal();
+          });
+        }
+
+        // Keyboard Shortcuts: Escape closes modals, Spacebar spins when not typing
+        document.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            closeWinnerModal();
+            closeConfirmDialog();
+            closeHelpModal();
+            closeExportModal();
+            return;
+          }
+
+          if (e.code === 'Space') {
+            const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+            const isTyping = activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
+            const anyModalOpen =
+              (el.winnerModal && !el.winnerModal.classList.contains('hidden')) ||
+              (el.confirmModal && !el.confirmModal.classList.contains('hidden')) ||
+              (el.helpModal && !el.helpModal.classList.contains('hidden')) ||
+              (el.exportModal && !el.exportModal.classList.contains('hidden'));
+
+            if (!isTyping && !anyModalOpen) {
+              e.preventDefault();
+              spinWheel();
+            }
+          }
+        });
+
+        // Responsive Window Resize
+        window.addEventListener('resize', () => {
+          resizeWheelCanvas();
+          resizeConfettiCanvas();
+        });
+      }
+
+      /* =======================================================================
+         11. BOOTSTRAP APPLICATION
+         ======================================================================= */
+      if (window.__BAKED_WHEEL_STATE__ && typeof window.__BAKED_WHEEL_STATE__ === 'object') {
+        state = { ...getDefaultState(), ...window.__BAKED_WHEEL_STATE__ };
+      } else {
+        loadState();
+      }
+      setupPwaSupport();
+      syncTextareaFromState();
+      applyBackgroundSettings();
+      applyHubImageSettings();
+      renderCustomizationControls();
+      refreshAllUI();
+      bindEvents();
+      resizeWheelCanvas();
+      resizeConfettiCanvas();
+    });
+  </script>
+</body>
+</html>

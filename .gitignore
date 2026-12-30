@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build & release artifacts
+dist/
+build/
+releases/
+*.apk
+*.aab
+
+# Android / Gradle / Capacitor
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/release/
+*.keystore
+*.jks
+key.properties
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

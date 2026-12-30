@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Giveaway Wheel</string>
+    <string name="title_activity_main">Giveaway Wheel</string>
+    <string name="package_name">com.greyhoundpicking.giveawaywheel</string>
+    <string name="custom_url_scheme">com.greyhoundpicking.giveawaywheel</string>
+</resources>
